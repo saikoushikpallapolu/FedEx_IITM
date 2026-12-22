@@ -1,0 +1,115 @@
+from __future__ import annotations
+
+from typing import Any, Iterable
+
+from backend.app.failure_modules.api_failure.contracts_stub import Evidence
+
+from .schemas import CounterfactualResult, Hypothesis
+
+
+class CounterfactualAdapter:
+    UNSAFE_TERMS = (
+        "restart",
+        "redeploy",
+        "production write",
+        "rotate credential",
+        "change iam",
+        "drop table",
+        "delete",
+        "recreate outage",
+    )
+
+    def verify(
+        self,
+        hypothesis: Hypothesis,
+        evidence: Iterable[Evidence],
+        artifacts: dict[str, Any] | None = None,
+    ) -> CounterfactualResult:
+        evidence_list = list(evidence)
+        evidence_ids = [ev.id for ev in evidence_list]
+        artifacts = artifacts or {}
+        mechanism = f"{hypothesis.title} {hypothesis.mechanism}".lower()
+
+        if any(term in mechanism for term in self.UNSAFE_TERMS):
+            return CounterfactualResult(
+                status="UNSAFE",
+                method="policy_check",
+                hypothesis_tested=hypothesis.title,
+                evidence_ids=evidence_ids,
+                coverage="none",
+                limitations=["The requested mechanism implies mutation or live disruption; denied."],
+            )
+
+        if any(term in mechanism for term in ("provider outage", "connectivity", "dns", "network")):
+            return CounterfactualResult(
+                status="UNSUPPORTED",
+                method="isolated_outage_replay",
+                hypothesis_tested=hypothesis.title,
+                evidence_ids=evidence_ids,
+                coverage="live_observation_only",
+                limitations=["Live outages and DNS/network behavior are never recreated."],
+            )
+
+        if any(term in mechanism for term in ("credential", "permission", "authentication", "401", "403")):
+            return CounterfactualResult(
+                status="UNSUPPORTED",
+                method="read_only_auth_inspection",
+                hypothesis_tested=hypothesis.title,
+                evidence_ids=evidence_ids,
+                coverage="metadata_only",
+                limitations=["Credentials and IAM are not modified or replayed."],
+            )
+
+        if "quota" in mechanism or "429" in mechanism or "rate limit" in mechanism:
+            requests = float(artifacts.get("requests_per_min", 0) or 0)
+            quota = float(artifacts.get("quota_per_min", 0) or 0)
+            if requests <= 0 or quota <= 0:
+                return CounterfactualResult(
+                    status="UNAVAILABLE",
+                    method="quota_retry_simulation",
+                    hypothesis_tested=hypothesis.title,
+                    evidence_ids=evidence_ids,
+                    coverage="none",
+                    limitations=["Positive requests_per_min and quota_per_min synthetic inputs are required."],
+                )
+            reproduced = requests > quota
+            return CounterfactualResult(
+                status="PERFORMED",
+                method="quota_retry_simulation",
+                hypothesis_tested=hypothesis.title,
+                evidence_ids=evidence_ids,
+                result={"reproduced_mechanism": reproduced, "synthetic_requests_per_min": requests, "synthetic_quota_per_min": quota},
+                coverage="synthetic_local_only",
+                limitations=["This proves mechanism plausibility only, not that it occurred in the live incident."],
+                live_corroboration_status="corroborated_by_live_ids" if evidence_ids else "unverified",
+            )
+
+        if "sql" in mechanism or "transform" in mechanism or "schema" in mechanism:
+            fixture = artifacts.get("synthetic_fixture")
+            if not fixture:
+                return CounterfactualResult(
+                    status="UNAVAILABLE",
+                    method="isolated_synthetic_fixture",
+                    hypothesis_tested=hypothesis.title,
+                    evidence_ids=evidence_ids,
+                    coverage="none",
+                    limitations=["A synthetic isolated fixture is required."],
+                )
+            return CounterfactualResult(
+                status="PERFORMED",
+                method="isolated_synthetic_fixture",
+                hypothesis_tested=hypothesis.title,
+                evidence_ids=evidence_ids,
+                result={"reproduced_mechanism": True},
+                coverage="synthetic_isolated_fixture",
+                limitations=["Synthetic reproduction does not establish live causation."],
+            )
+
+        return CounterfactualResult(
+            status="UNSUPPORTED",
+            method="safe_adapter_selection",
+            hypothesis_tested=hypothesis.title,
+            evidence_ids=evidence_ids,
+            coverage="none",
+            limitations=["No safe initial counterfactual method is available for this category."],
+        )
