@@ -1,0 +1,54 @@
+{
+  "incident_id": "I-DEMO-1042",
+  "failure_domain": "API_RATE_LIMIT",
+  "status": "supported",
+  "root_cause": "Provider API quota reduction",
+  "confidence": {
+    "status": "supported/high",
+    "score": null,
+    "explanation": "All mandatory proof gates pass, direct evidence supports the mechanism, and live external corroboration exists."
+  },
+  "evidence": [
+    {"id": "E01", "role": "root_cause", "state": "SUPPORTS"},
+    {"id": "E03", "role": "root_cause", "state": "SUPPORTS"},
+    {"id": "E05", "role": "root_cause", "state": "SUPPORTS"}
+  ],
+  "causal_chain": [
+    "Provider API quota reduction",
+    "Shipment ingestion throughput fell from 10000 to 2000 requests/minute."
+  ],
+  "dependency_path": ["provider-api", "ingestion"],
+  "proof_gates": {
+    "source_validity": "PASS",
+    "temporal_consistency": "PASS",
+    "causal_mechanism": "PASS",
+    "rival_explanations": "PASS",
+    "passed_gates": ["SOURCE_VALIDITY", "TEMPORAL_CONSISTENCY", "CAUSAL_MECHANISM", "RIVAL_EXPLANATIONS"],
+    "failed_gates": [],
+    "unresolved_questions": [],
+    "supporting_evidence_ids": ["E01", "E03", "E05"],
+    "contradicting_evidence_ids": [],
+    "final_gate_status": "PASS"
+  },
+  "verification": {
+    "performed": true,
+    "method": "deterministic_offline_verification",
+    "status": "completed",
+    "supporting_evidence_ids": ["E03", "E05"],
+    "missing_evidence": ["Provider API quota reduction"],
+    "warnings": []
+  },
+  "counterfactual": {
+    "status": "PERFORMED",
+    "method": "quota_retry_simulation",
+    "hypothesis_tested": "Provider API quota reduction",
+    "evidence_ids": ["E01", "E03", "E05"],
+    "coverage": "synthetic_local_only",
+    "live_corroboration_status": "corroborated_by_live_ids"
+  },
+  "rival_causes": [],
+  "missing_evidence": [],
+  "invalid_citations": [],
+  "warnings": [],
+  "writes_executed": 0
+}

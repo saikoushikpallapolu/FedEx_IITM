@@ -1,0 +1,70 @@
+{
+  "incident": {
+    "incident_id": "I-DEMO-1042",
+    "failure_domain": "API_RATE_LIMIT",
+    "component": "ingestion",
+    "description": "Shipment ingestion throughput fell from 10000 to 2000 requests/minute.",
+    "time_window": {
+      "start": "2026-12-22T15:00:00Z",
+      "end": "2026-12-22T15:30:00Z"
+    }
+  },
+  "evidence": [
+    {
+      "id": "E01",
+      "source_ref": "synthetic-metrics",
+      "component": "ingestion",
+      "event_time": "2026-12-22T15:05:00Z",
+      "captured_at": "2026-12-22T15:06:00Z",
+      "time_window": {"start": "2026-12-22T15:00:00Z", "end": "2026-12-22T15:30:00Z"},
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "redacted_value": {"throughput": 2000, "status": "degraded"},
+      "provenance": {"source_type": "synthetic", "tool_name": "mock_metrics"}
+    },
+    {
+      "id": "E03",
+      "source_ref": "synthetic-api-log",
+      "component": "provider-api",
+      "event_time": "2026-12-22T15:04:00Z",
+      "captured_at": "2026-12-22T15:05:00Z",
+      "time_window": {"start": "2026-12-22T15:00:00Z", "end": "2026-12-22T15:30:00Z"},
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "redacted_value": {"status_code": 429, "rate_limited": true},
+      "provenance": {"source_type": "external", "tool_name": "mock_responses"}
+    },
+    {
+      "id": "E05",
+      "source_ref": "synthetic-quota-history",
+      "component": "provider-api",
+      "event_time": "2026-12-22T15:03:00Z",
+      "captured_at": "2026-12-22T15:04:00Z",
+      "time_window": {"start": "2026-12-22T15:00:00Z", "end": "2026-12-22T15:30:00Z"},
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "redacted_value": {"quota_reduced": true, "status": "quota reduced"},
+      "provenance": {"source_type": "external", "tool_name": "mock_quota"}
+    }
+  ],
+  "hypotheses": [
+    {"id": "H1", "title": "Dashboard deployment regression", "mechanism": "A deployment regression blocked ingestion.", "category": "deployment_regression", "component": "dashboard"},
+    {"id": "H2", "title": "Provider API quota reduction", "mechanism": "A provider quota reduction caused HTTP 429 responses and ingestion throughput loss.", "category": "rate_limit_quota", "component": "provider-api", "requires_corroboration": ["E05"]},
+    {"id": "H3", "title": "Database failure", "mechanism": "Database failure stopped ingestion.", "category": "database_failure", "component": "database"},
+    {"id": "H4", "title": "Source-data reduction", "mechanism": "The upstream source sent fewer records.", "category": "open_alternative", "component": "provider-api", "is_open_alternative": true}
+  ],
+  "dependency_graph": {
+    "nodes": ["provider-api", "ingestion", "reporting"],
+    "edges": [
+      {"source": "provider-api", "target": "ingestion", "status": "confirmed", "source_evidence_ids": ["E03", "E05"]},
+      {"source": "ingestion", "target": "reporting", "status": "confirmed", "source_evidence_ids": ["E01"]}
+    ]
+  },
+  "verification_options": {
+    "run_counterfactual": true,
+    "counterfactual_artifacts": {"requests_per_min": 10000, "quota_per_min": 2000}
+  }
+}
