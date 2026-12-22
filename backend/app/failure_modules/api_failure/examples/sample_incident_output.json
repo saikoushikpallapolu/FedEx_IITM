@@ -1,0 +1,1067 @@
+{
+  "incident_id": "INC-DEMO-001",
+  "failure_domain": "API_FAILURE",
+  "hypotheses": [
+    {
+      "id": "H1",
+      "title": "Upstream provider quota reduction",
+      "mechanism": "Provider lowered the rate-limit/quota ceiling below steady request demand, causing HTTP 429 throttling.",
+      "category": "rate_limit_quota",
+      "component": "ingestion-service",
+      "is_open_alternative": false,
+      "requires_corroboration": [
+        "get_quota_history"
+      ],
+      "predictions": [
+        {
+          "prediction_id": "H1_P1",
+          "description": "HTTP 429 throttling responses are observed in the incident window.",
+          "expected_signal": "429_observed",
+          "required_tools": [
+            "get_api_responses",
+            "get_api_metrics"
+          ],
+          "weakening_observation": "Covered API metrics and responses show zero HTTP 429s.",
+          "is_critical": true
+        },
+        {
+          "prediction_id": "H1_P2",
+          "description": "Provider quota history confirms the ceiling decreased before the 429 spike.",
+          "expected_signal": "quota_reduced",
+          "required_tools": [
+            "get_quota_history"
+          ],
+          "weakening_observation": "Quota history shows unchanged or increased ceiling.",
+          "is_critical": true
+        },
+        {
+          "prediction_id": "H1_P3",
+          "description": "Unchanged peer consumers sharing the upstream also observe HTTP 429.",
+          "expected_signal": "peer_shared_429",
+          "required_tools": [
+            "get_peer_consumer_health"
+          ],
+          "weakening_observation": "Comparable peer consumers on the same upstream remain healthy.",
+          "is_critical": false
+        }
+      ],
+      "required_tools": [
+        "get_api_responses",
+        "get_quota_history",
+        "get_peer_consumer_health",
+        "get_api_metrics"
+      ],
+      "status_note": null
+    },
+    {
+      "id": "H2",
+      "title": "Outbound request rate increase from our service",
+      "mechanism": "Our application's inbound or outbound request volume increased past the unchanged provider quota.",
+      "category": "rate_limit_traffic",
+      "component": "ingestion-service",
+      "is_open_alternative": false,
+      "requires_corroboration": [],
+      "predictions": [
+        {
+          "prediction_id": "H2_P1",
+          "description": "Outbound request rate increased significantly above baseline.",
+          "expected_signal": "request_rate_increased",
+          "required_tools": [
+            "get_api_metrics",
+            "compare_runs"
+          ],
+          "weakening_observation": "Request rate remained flat relative to baseline.",
+          "is_critical": true
+        },
+        {
+          "prediction_id": "H2_P2",
+          "description": "Provider quota ceiling remained unchanged.",
+          "expected_signal": "quota_unchanged",
+          "required_tools": [
+            "get_quota_history"
+          ],
+          "weakening_observation": "Quota history shows a ceiling reduction.",
+          "is_critical": false
+        },
+        {
+          "prediction_id": "H2_P3",
+          "description": "Unchanged peer consumers do not experience the same local traffic spike.",
+          "expected_signal": "peer_healthy",
+          "required_tools": [
+            "get_peer_consumer_health"
+          ],
+          "weakening_observation": "Unchanged peer consumers also see HTTP 429 at normal traffic.",
+          "is_critical": false
+        }
+      ],
+      "required_tools": [
+        "get_api_metrics",
+        "get_quota_history",
+        "get_peer_consumer_health",
+        "compare_runs"
+      ],
+      "status_note": null
+    },
+    {
+      "id": "H3",
+      "title": "Retry amplification caused by client retry/backoff behavior",
+      "mechanism": "Aggressive retries or missing backoff multiplied outbound calls, inducing or worsening throttling/latency/timeouts.",
+      "category": "retry_amplification",
+      "component": "ingestion-service",
+      "is_open_alternative": false,
+      "requires_corroboration": [],
+      "predictions": [
+        {
+          "prediction_id": "H3_P1",
+          "description": "Retry ratio or amplification factor spiked sharply compared to baseline.",
+          "expected_signal": "retry_amplification_detected",
+          "required_tools": [
+            "get_retry_history"
+          ],
+          "weakening_observation": "Retry counts and backoff behavior stayed within baseline norms.",
+          "is_critical": true
+        },
+        {
+          "prediction_id": "H3_P2",
+          "description": "Effective outbound requests surged relative to original inbound calls.",
+          "expected_signal": "request_rate_increased",
+          "required_tools": [
+            "get_api_metrics",
+            "get_retry_history"
+          ],
+          "weakening_observation": "Outbound volume matched inbound calls with no amplification.",
+          "is_critical": false
+        }
+      ],
+      "required_tools": [
+        "get_retry_history",
+        "get_api_metrics",
+        "get_recent_changes"
+      ],
+      "status_note": null
+    },
+    {
+      "id": "H4",
+      "title": "Recent deployment regression on affected API path",
+      "mechanism": "A recent deployment modified API calling code, headers, payload, or client settings on the failing path.",
+      "category": "deployment_regression",
+      "component": "ingestion-service",
+      "is_open_alternative": false,
+      "requires_corroboration": [],
+      "predictions": [
+        {
+          "prediction_id": "H4_P1",
+          "description": "A recent change explicitly touches the affected API client path or config.",
+          "expected_signal": "relevant_change_present",
+          "required_tools": [
+            "get_recent_changes"
+          ],
+          "weakening_observation": "Recent deployments touch only unrelated components (e.g., UI styling).",
+          "is_critical": true
+        },
+        {
+          "prediction_id": "H4_P2",
+          "description": "Unchanged peer consumers do not exhibit the regression.",
+          "expected_signal": "peer_healthy",
+          "required_tools": [
+            "get_peer_consumer_health"
+          ],
+          "weakening_observation": "Unchanged peer consumers suffer the same failure.",
+          "is_critical": false
+        }
+      ],
+      "required_tools": [
+        "get_recent_changes",
+        "compare_runs",
+        "get_peer_consumer_health"
+      ],
+      "status_note": null
+    },
+    {
+      "id": "H5",
+      "title": "Open alternative: unfamiliar or unmodeled cause",
+      "mechanism": "An unexpected or not-yet-classified mechanism (e.g., proxy middlebox bug, partial regional issue, silent throttling, or external change) explains the observations.",
+      "category": "open_alternative",
+      "component": "ingestion-service",
+      "is_open_alternative": true,
+      "requires_corroboration": [],
+      "predictions": [
+        {
+          "prediction_id": "H5_P1",
+          "description": "Unexplained observations remain after evaluating standard API failure mechanisms.",
+          "expected_signal": "unexplained_residual",
+          "required_tools": [
+            "get_recent_errors",
+            "compare_runs"
+          ],
+          "weakening_observation": "A standard mechanism is corroborated with zero material contradictions.",
+          "is_critical": false
+        }
+      ],
+      "required_tools": [
+        "get_recent_errors",
+        "get_recent_changes",
+        "compare_runs",
+        "get_dependencies"
+      ],
+      "status_note": null
+    }
+  ],
+  "evidence": [
+    {
+      "id": "E01",
+      "source_ref": "demo:<__main__.C object at 0x0000018E93C5F620>",
+      "component": "ingestion-service",
+      "run": "run-2026-12-22-1000",
+      "time_window": {
+        "start": "2026-12-22T09:55:00+00:00",
+        "end": "2026-12-22T10:15:00+00:00"
+      },
+      "event_time": "2026-12-22T10:04:00Z",
+      "captured_at": "2026-12-22T10:04:00Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "redacted_value": {
+        "nodes": [
+          "external-shipment-api",
+          "ingestion-service",
+          "transform-job",
+          "reporting-db"
+        ],
+        "edges": [
+          {
+            "source": "external-shipment-api",
+            "target": "ingestion-service",
+            "status": "confirmed",
+            "source_id": "registry"
+          }
+        ],
+        "graph_snapshot_id": "graph-demo-001"
+      },
+      "provenance": {
+        "source": "demo_fixture",
+        "clock_uncertainty_ms": 0,
+        "tool_name": "get_dependencies",
+        "read_only": true,
+        "original_event_time": "2026-12-22T10:04:00+00:00",
+        "captured_at_utc": "2026-12-22T10:04:00+00:00",
+        "original_captured_at": "2026-12-22T10:04:00+00:00",
+        "untrusted_content": true
+      }
+    },
+    {
+      "id": "E02",
+      "source_ref": "demo:<__main__.C object at 0x0000018E93C5F620>",
+      "component": "ingestion-service",
+      "run": "run-2026-12-22-1000",
+      "time_window": {
+        "start": "2026-12-22T09:55:00+00:00",
+        "end": "2026-12-22T10:15:00+00:00"
+      },
+      "event_time": "2026-12-22T10:04:00Z",
+      "captured_at": "2026-12-22T10:04:00Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "redacted_value": {
+        "status_counts": {
+          "200": 2000,
+          "429": 1200
+        },
+        "request_rate": 10000,
+        "baseline_request_rate": 10000
+      },
+      "provenance": {
+        "source": "demo_fixture",
+        "clock_uncertainty_ms": 0,
+        "tool_name": "get_api_metrics",
+        "read_only": true,
+        "original_event_time": "2026-12-22T10:04:00+00:00",
+        "captured_at_utc": "2026-12-22T10:04:00+00:00",
+        "original_captured_at": "2026-12-22T10:04:00+00:00",
+        "untrusted_content": true
+      }
+    },
+    {
+      "id": "E03",
+      "source_ref": "demo:<__main__.C object at 0x0000018E93C5F620>",
+      "component": "ingestion-service",
+      "run": "run-2026-12-22-1000",
+      "time_window": {
+        "start": "2026-12-22T09:55:00+00:00",
+        "end": "2026-12-22T10:15:00+00:00"
+      },
+      "event_time": "2026-12-22T10:04:00Z",
+      "captured_at": "2026-12-22T10:04:00Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "redacted_value": {
+        "samples": [
+          {
+            "status_code": 429,
+            "retry_after_seconds": 30
+          }
+        ]
+      },
+      "provenance": {
+        "source": "demo_fixture",
+        "clock_uncertainty_ms": 0,
+        "tool_name": "get_api_responses",
+        "read_only": true,
+        "original_event_time": "2026-12-22T10:04:00+00:00",
+        "captured_at_utc": "2026-12-22T10:04:00+00:00",
+        "original_captured_at": "2026-12-22T10:04:00+00:00",
+        "untrusted_content": true
+      }
+    },
+    {
+      "id": "E04",
+      "source_ref": "demo:<__main__.C object at 0x0000018E93C5F620>",
+      "component": "ingestion-service",
+      "run": "run-2026-12-22-1000",
+      "time_window": {
+        "start": "2026-12-22T09:55:00+00:00",
+        "end": "2026-12-22T10:15:00+00:00"
+      },
+      "event_time": "2026-12-22T10:04:00Z",
+      "captured_at": "2026-12-22T10:04:00Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "redacted_value": {
+        "previous_quota": 10000,
+        "current_quota": 2000,
+        "quota_reduced": true
+      },
+      "provenance": {
+        "source": "demo_fixture",
+        "clock_uncertainty_ms": 0,
+        "tool_name": "get_quota_history",
+        "read_only": true,
+        "original_event_time": "2026-12-22T10:04:00+00:00",
+        "captured_at_utc": "2026-12-22T10:04:00+00:00",
+        "original_captured_at": "2026-12-22T10:04:00+00:00",
+        "untrusted_content": true
+      }
+    },
+    {
+      "id": "E05",
+      "source_ref": "demo:<__main__.C object at 0x0000018E93C5F620>",
+      "component": "ingestion-service",
+      "run": "run-2026-12-22-1000",
+      "time_window": {
+        "start": "2026-12-22T09:55:00+00:00",
+        "end": "2026-12-22T10:15:00+00:00"
+      },
+      "event_time": "2026-12-22T10:04:00Z",
+      "captured_at": "2026-12-22T10:04:00Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "redacted_value": {
+        "retry_amplification_ratio": 1.05,
+        "retry_storm": false
+      },
+      "provenance": {
+        "source": "demo_fixture",
+        "clock_uncertainty_ms": 0,
+        "tool_name": "get_retry_history",
+        "read_only": true,
+        "original_event_time": "2026-12-22T10:04:00+00:00",
+        "captured_at_utc": "2026-12-22T10:04:00+00:00",
+        "original_captured_at": "2026-12-22T10:04:00+00:00",
+        "untrusted_content": true
+      }
+    },
+    {
+      "id": "E06",
+      "source_ref": "demo:<__main__.C object at 0x0000018E93C5F620>",
+      "component": "ingestion-service",
+      "run": "run-2026-12-22-1000",
+      "time_window": {
+        "start": "2026-12-22T09:55:00+00:00",
+        "end": "2026-12-22T10:15:00+00:00"
+      },
+      "event_time": "2026-12-22T10:04:00Z",
+      "captured_at": "2026-12-22T10:04:00Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "redacted_value": {
+        "peers": [
+          {
+            "name": "peer-consumer-a",
+            "status": "throttled",
+            "status_counts": {
+              "429": 400
+            }
+          }
+        ]
+      },
+      "provenance": {
+        "source": "demo_fixture",
+        "clock_uncertainty_ms": 0,
+        "tool_name": "get_peer_consumer_health",
+        "read_only": true,
+        "original_event_time": "2026-12-22T10:04:00+00:00",
+        "captured_at_utc": "2026-12-22T10:04:00+00:00",
+        "original_captured_at": "2026-12-22T10:04:00+00:00",
+        "untrusted_content": true
+      }
+    },
+    {
+      "id": "E08",
+      "source_ref": "demo:<__main__.C object at 0x0000018E93C5F620>",
+      "component": "ingestion-service",
+      "run": "run-2026-12-22-1000",
+      "time_window": {
+        "start": "2026-12-22T09:55:00+00:00",
+        "end": "2026-12-22T10:15:00+00:00"
+      },
+      "event_time": "2026-12-22T10:04:00Z",
+      "captured_at": "2026-12-22T10:04:00Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "redacted_value": {
+        "changes": [
+          {
+            "id": "chg-ui-01",
+            "scope": "dashboard_styling",
+            "affects_target_path": false
+          }
+        ]
+      },
+      "provenance": {
+        "source": "demo_fixture",
+        "clock_uncertainty_ms": 0,
+        "tool_name": "get_recent_changes",
+        "read_only": true,
+        "original_event_time": "2026-12-22T10:04:00+00:00",
+        "captured_at_utc": "2026-12-22T10:04:00+00:00",
+        "original_captured_at": "2026-12-22T10:04:00+00:00",
+        "untrusted_content": true
+      }
+    },
+    {
+      "id": "E07",
+      "source_ref": "tool:get_provider_health",
+      "component": "ingestion-service",
+      "run": "run-2026-12-22-1000",
+      "time_window": {
+        "start": "2026-12-22T09:55:00+00:00",
+        "end": "2026-12-22T10:15:00+00:00"
+      },
+      "event_time": "2026-12-22T11:02:13.835937Z",
+      "captured_at": "2026-12-22T11:02:13.835937Z",
+      "freshness": "unknown",
+      "availability": "unsupported",
+      "coverage": "none",
+      "redacted_value": {},
+      "provenance": {
+        "tool_name": "get_provider_health",
+        "read_only": true,
+        "reason": "Connector does not support read-only tool 'get_provider_health'.",
+        "original_event_time": "2026-12-22T11:02:13.835937+00:00",
+        "original_captured_at": "2026-12-22T11:02:13.835937+00:00",
+        "clock_uncertainty_ms": 0,
+        "untrusted_content": true,
+        "error": "Connector does not support read-only tool 'get_provider_health'."
+      }
+    },
+    {
+      "id": "E09",
+      "source_ref": "tool:get_recent_errors",
+      "component": "ingestion-service",
+      "run": "run-2026-12-22-1000",
+      "time_window": {
+        "start": "2026-12-22T09:55:00+00:00",
+        "end": "2026-12-22T10:15:00+00:00"
+      },
+      "event_time": "2026-12-22T11:02:13.836300Z",
+      "captured_at": "2026-12-22T11:02:13.836300Z",
+      "freshness": "unknown",
+      "availability": "unsupported",
+      "coverage": "none",
+      "redacted_value": {},
+      "provenance": {
+        "tool_name": "get_recent_errors",
+        "read_only": true,
+        "reason": "Connector does not support read-only tool 'get_recent_errors'.",
+        "original_event_time": "2026-12-22T11:02:13.836300+00:00",
+        "original_captured_at": "2026-12-22T11:02:13.836300+00:00",
+        "clock_uncertainty_ms": 0,
+        "untrusted_content": true,
+        "error": "Connector does not support read-only tool 'get_recent_errors'."
+      }
+    },
+    {
+      "id": "E10",
+      "source_ref": "tool:get_metrics",
+      "component": "ingestion-service",
+      "run": "run-2026-12-22-1000",
+      "time_window": {
+        "start": "2026-12-22T09:55:00+00:00",
+        "end": "2026-12-22T10:15:00+00:00"
+      },
+      "event_time": "2026-12-22T11:02:13.836423Z",
+      "captured_at": "2026-12-22T11:02:13.836423Z",
+      "freshness": "unknown",
+      "availability": "unsupported",
+      "coverage": "none",
+      "redacted_value": {},
+      "provenance": {
+        "tool_name": "get_metrics",
+        "read_only": true,
+        "reason": "Connector does not support read-only tool 'get_metrics'.",
+        "original_event_time": "2026-12-22T11:02:13.836423+00:00",
+        "original_captured_at": "2026-12-22T11:02:13.836423+00:00",
+        "clock_uncertainty_ms": 0,
+        "untrusted_content": true,
+        "error": "Connector does not support read-only tool 'get_metrics'."
+      }
+    },
+    {
+      "id": "E11",
+      "source_ref": "tool:compare_runs",
+      "component": "ingestion-service",
+      "run": "run-2026-12-22-1000",
+      "time_window": {
+        "start": "2026-12-22T09:55:00+00:00",
+        "end": "2026-12-22T10:15:00+00:00"
+      },
+      "event_time": "2026-12-22T11:02:13.836559Z",
+      "captured_at": "2026-12-22T11:02:13.836559Z",
+      "freshness": "unknown",
+      "availability": "unsupported",
+      "coverage": "none",
+      "redacted_value": {},
+      "provenance": {
+        "tool_name": "compare_runs",
+        "read_only": true,
+        "reason": "Connector does not support read-only tool 'compare_runs'.",
+        "original_event_time": "2026-12-22T11:02:13.836559+00:00",
+        "original_captured_at": "2026-12-22T11:02:13.836559+00:00",
+        "clock_uncertainty_ms": 0,
+        "untrusted_content": true,
+        "error": "Connector does not support read-only tool 'compare_runs'."
+      }
+    }
+  ],
+  "prediction_results": [
+    {
+      "hypothesis_id": "H1",
+      "prediction_id": "H1_P1",
+      "evidence_ids": [
+        "E03",
+        "E02"
+      ],
+      "state": "SUPPORTS",
+      "explanation": "HTTP 429 throttling responses observed in covered evidence (does not by itself prove quota reduction).",
+      "is_contradiction": false,
+      "uncertainty_reason": null
+    },
+    {
+      "hypothesis_id": "H1",
+      "prediction_id": "H1_P2",
+      "evidence_ids": [
+        "E04"
+      ],
+      "state": "SUPPORTS",
+      "explanation": "Quota history confirms provider lowered the quota ceiling.",
+      "is_contradiction": false,
+      "uncertainty_reason": null
+    },
+    {
+      "hypothesis_id": "H1",
+      "prediction_id": "H1_P3",
+      "evidence_ids": [
+        "E06"
+      ],
+      "state": "SUPPORTS",
+      "explanation": "Unchanged peer consumer also observes HTTP 429, supporting shared upstream throttling (does NOT by itself prove quota reduction).",
+      "is_contradiction": false,
+      "uncertainty_reason": null
+    },
+    {
+      "hypothesis_id": "H2",
+      "prediction_id": "H2_P1",
+      "evidence_ids": [
+        "E02"
+      ],
+      "state": "CONTRADICTS",
+      "explanation": "Outbound request rate remained flat relative to baseline.",
+      "is_contradiction": true,
+      "uncertainty_reason": null
+    },
+    {
+      "hypothesis_id": "H2",
+      "prediction_id": "H2_P2",
+      "evidence_ids": [
+        "E04"
+      ],
+      "state": "CONTRADICTS",
+      "explanation": "Quota history shows the quota ceiling decreased.",
+      "is_contradiction": true,
+      "uncertainty_reason": null
+    },
+    {
+      "hypothesis_id": "H2",
+      "prediction_id": "H2_P3",
+      "evidence_ids": [
+        "E06"
+      ],
+      "state": "CONTRADICTS",
+      "explanation": "Unchanged peer consumer is also affected (affected_429), contradicting a purely local fault.",
+      "is_contradiction": true,
+      "uncertainty_reason": null
+    },
+    {
+      "hypothesis_id": "H3",
+      "prediction_id": "H3_P1",
+      "evidence_ids": [
+        "E05"
+      ],
+      "state": "CONTRADICTS",
+      "explanation": "Retry counts and amplification ratios stayed within baseline bounds.",
+      "is_contradiction": true,
+      "uncertainty_reason": null
+    },
+    {
+      "hypothesis_id": "H3",
+      "prediction_id": "H3_P2",
+      "evidence_ids": [
+        "E02",
+        "E05"
+      ],
+      "state": "CONTRADICTS",
+      "explanation": "Outbound request rate remained flat relative to baseline.",
+      "is_contradiction": true,
+      "uncertainty_reason": null
+    },
+    {
+      "hypothesis_id": "H4",
+      "prediction_id": "H4_P1",
+      "evidence_ids": [
+        "E08"
+      ],
+      "state": "CONTRADICTS",
+      "explanation": "Recent deployment touches only unrelated components (coincidental change, not on affected path).",
+      "is_contradiction": true,
+      "uncertainty_reason": null
+    },
+    {
+      "hypothesis_id": "H4",
+      "prediction_id": "H4_P2",
+      "evidence_ids": [
+        "E06"
+      ],
+      "state": "CONTRADICTS",
+      "explanation": "Unchanged peer consumer is also affected (affected_429), contradicting a purely local fault.",
+      "is_contradiction": true,
+      "uncertainty_reason": null
+    },
+    {
+      "hypothesis_id": "H5",
+      "prediction_id": "H5_P1",
+      "evidence_ids": [
+        "E09",
+        "E11"
+      ],
+      "state": "UNKNOWN",
+      "explanation": "Cannot evaluate open alternative without usable diagnostic evidence.",
+      "is_contradiction": false,
+      "uncertainty_reason": "no usable diagnostic evidence"
+    }
+  ],
+  "candidate_causal_edges": [
+    {
+      "source": "external-shipment-api",
+      "target": "ingestion-service",
+      "relation": "quota_reduced_caused_http_429",
+      "evidence_ids": [
+        "E04",
+        "E03"
+      ],
+      "temporal_order": "unordered_overlap",
+      "dependency_status": "confirmed",
+      "corroborated": true,
+      "notes": "Quota history corroborates reduction; peer status evaluated separately."
+    }
+  ],
+  "missing_evidence": [
+    {
+      "tool_name": "get_provider_health",
+      "component": "ingestion-service",
+      "reason": "Connector does not support read-only tool 'get_provider_health'.",
+      "availability": "unsupported",
+      "freshness": "unknown",
+      "coverage": "none",
+      "affects_hypotheses": []
+    },
+    {
+      "tool_name": "get_recent_errors",
+      "component": "ingestion-service",
+      "reason": "Connector does not support read-only tool 'get_recent_errors'.",
+      "availability": "unsupported",
+      "freshness": "unknown",
+      "coverage": "none",
+      "affects_hypotheses": [
+        "H5"
+      ]
+    },
+    {
+      "tool_name": "get_metrics",
+      "component": "ingestion-service",
+      "reason": "Connector does not support read-only tool 'get_metrics'.",
+      "availability": "unsupported",
+      "freshness": "unknown",
+      "coverage": "none",
+      "affects_hypotheses": []
+    },
+    {
+      "tool_name": "compare_runs",
+      "component": "ingestion-service",
+      "reason": "Connector does not support read-only tool 'compare_runs'.",
+      "availability": "unsupported",
+      "freshness": "unknown",
+      "coverage": "none",
+      "affects_hypotheses": [
+        "H2",
+        "H4",
+        "H5"
+      ]
+    }
+  ],
+  "unresolved_alternatives": [
+    "H1",
+    "H5"
+  ],
+  "explained_symptoms": [
+    {
+      "id": "S01",
+      "component": "ingestion-service",
+      "symptom_type": "http_429",
+      "description": "Throughput dropped sharply while external API returned HTTP 429",
+      "observed_at": "2026-12-22T10:04:00Z",
+      "evidence_ids": [
+        "E01",
+        "E02",
+        "E03",
+        "E04",
+        "E05",
+        "E06",
+        "E08"
+      ],
+      "hypothesis_ids": [
+        "H1"
+      ],
+      "reason": "API-layer symptom linked to retrieved observations and candidate API hypotheses."
+    }
+  ],
+  "unexplained_symptoms": [
+    {
+      "id": "S02",
+      "component": "transform-job",
+      "symptom_type": "schema_error",
+      "description": "Transformation failed due to missing column weight_kg",
+      "observed_at": "2026-12-22T10:05:00Z",
+      "evidence_ids": [],
+      "hypothesis_ids": [],
+      "reason": "Non-API symptom (e.g., schema, SQL, or transformation fault); must be investigated separately by the relevant failure module."
+    }
+  ],
+  "tool_calls": [
+    {
+      "tool_name": "get_dependencies",
+      "redacted_arguments": {
+        "component": "ingestion-service",
+        "time_window": {
+          "start": "2026-12-22T09:55:00+00:00",
+          "end": "2026-12-22T10:15:00+00:00"
+        }
+      },
+      "status": "ok",
+      "duration_ms": 0.04,
+      "retries": 0,
+      "evidence_ids": [
+        "E01"
+      ],
+      "error": null,
+      "started_at": "2026-12-22T11:02:13.834245Z",
+      "completed_at": "2026-12-22T11:02:13.834302Z"
+    },
+    {
+      "tool_name": "get_api_metrics",
+      "redacted_arguments": {
+        "component": "ingestion-service",
+        "time_window": {
+          "start": "2026-12-22T09:55:00+00:00",
+          "end": "2026-12-22T10:15:00+00:00"
+        }
+      },
+      "status": "ok",
+      "duration_ms": 0.02,
+      "retries": 0,
+      "evidence_ids": [
+        "E02"
+      ],
+      "error": null,
+      "started_at": "2026-12-22T11:02:13.834776Z",
+      "completed_at": "2026-12-22T11:02:13.834797Z"
+    },
+    {
+      "tool_name": "get_api_responses",
+      "redacted_arguments": {
+        "component": "ingestion-service",
+        "time_window": {
+          "start": "2026-12-22T09:55:00+00:00",
+          "end": "2026-12-22T10:15:00+00:00"
+        }
+      },
+      "status": "ok",
+      "duration_ms": 0.01,
+      "retries": 0,
+      "evidence_ids": [
+        "E03"
+      ],
+      "error": null,
+      "started_at": "2026-12-22T11:02:13.835047Z",
+      "completed_at": "2026-12-22T11:02:13.835061Z"
+    },
+    {
+      "tool_name": "get_quota_history",
+      "redacted_arguments": {
+        "component": "ingestion-service",
+        "time_window": {
+          "start": "2026-12-22T09:55:00+00:00",
+          "end": "2026-12-22T10:15:00+00:00"
+        }
+      },
+      "status": "ok",
+      "duration_ms": 0.01,
+      "retries": 0,
+      "evidence_ids": [
+        "E04"
+      ],
+      "error": null,
+      "started_at": "2026-12-22T11:02:13.835286Z",
+      "completed_at": "2026-12-22T11:02:13.835298Z"
+    },
+    {
+      "tool_name": "get_retry_history",
+      "redacted_arguments": {
+        "component": "ingestion-service",
+        "time_window": {
+          "start": "2026-12-22T09:55:00+00:00",
+          "end": "2026-12-22T10:15:00+00:00"
+        }
+      },
+      "status": "ok",
+      "duration_ms": 0.01,
+      "retries": 0,
+      "evidence_ids": [
+        "E05"
+      ],
+      "error": null,
+      "started_at": "2026-12-22T11:02:13.835495Z",
+      "completed_at": "2026-12-22T11:02:13.835504Z"
+    },
+    {
+      "tool_name": "get_peer_consumer_health",
+      "redacted_arguments": {
+        "component": "ingestion-service",
+        "time_window": {
+          "start": "2026-12-22T09:55:00+00:00",
+          "end": "2026-12-22T10:15:00+00:00"
+        },
+        "peer_consumers": [
+          "peer-consumer-a"
+        ]
+      },
+      "status": "ok",
+      "duration_ms": 0.01,
+      "retries": 0,
+      "evidence_ids": [
+        "E06"
+      ],
+      "error": null,
+      "started_at": "2026-12-22T11:02:13.835700Z",
+      "completed_at": "2026-12-22T11:02:13.835711Z"
+    },
+    {
+      "tool_name": "get_provider_health",
+      "redacted_arguments": {
+        "component": "ingestion-service",
+        "time_window": {
+          "start": "2026-12-22T09:55:00+00:00",
+          "end": "2026-12-22T10:15:00+00:00"
+        }
+      },
+      "status": "unsupported",
+      "duration_ms": 0.01,
+      "retries": 0,
+      "evidence_ids": [
+        "E07"
+      ],
+      "error": "Connector does not support read-only tool 'get_provider_health'.",
+      "started_at": "2026-12-22T11:02:13.835936Z",
+      "completed_at": "2026-12-22T11:02:13.835937Z"
+    },
+    {
+      "tool_name": "get_recent_changes",
+      "redacted_arguments": {
+        "component": "ingestion-service",
+        "time_window": {
+          "start": "2026-12-22T09:55:00+00:00",
+          "end": "2026-12-22T10:15:00+00:00"
+        }
+      },
+      "status": "ok",
+      "duration_ms": 0.01,
+      "retries": 0,
+      "evidence_ids": [
+        "E08"
+      ],
+      "error": null,
+      "started_at": "2026-12-22T11:02:13.836073Z",
+      "completed_at": "2026-12-22T11:02:13.836083Z"
+    },
+    {
+      "tool_name": "get_recent_errors",
+      "redacted_arguments": {
+        "component": "ingestion-service",
+        "time_window": {
+          "start": "2026-12-22T09:55:00+00:00",
+          "end": "2026-12-22T10:15:00+00:00"
+        }
+      },
+      "status": "unsupported",
+      "duration_ms": 0.01,
+      "retries": 0,
+      "evidence_ids": [
+        "E09"
+      ],
+      "error": "Connector does not support read-only tool 'get_recent_errors'.",
+      "started_at": "2026-12-22T11:02:13.836299Z",
+      "completed_at": "2026-12-22T11:02:13.836300Z"
+    },
+    {
+      "tool_name": "get_metrics",
+      "redacted_arguments": {
+        "component": "ingestion-service",
+        "time_window": {
+          "start": "2026-12-22T09:55:00+00:00",
+          "end": "2026-12-22T10:15:00+00:00"
+        }
+      },
+      "status": "unsupported",
+      "duration_ms": 0.01,
+      "retries": 0,
+      "evidence_ids": [
+        "E10"
+      ],
+      "error": "Connector does not support read-only tool 'get_metrics'.",
+      "started_at": "2026-12-22T11:02:13.836423Z",
+      "completed_at": "2026-12-22T11:02:13.836423Z"
+    },
+    {
+      "tool_name": "compare_runs",
+      "redacted_arguments": {
+        "component": "ingestion-service",
+        "time_window": {
+          "start": "2026-12-22T09:55:00+00:00",
+          "end": "2026-12-22T10:15:00+00:00"
+        },
+        "current_run": "run-2026-12-22-1000",
+        "baseline_run": "run-2026-12-22-0900"
+      },
+      "status": "unsupported",
+      "duration_ms": 0.01,
+      "retries": 0,
+      "evidence_ids": [
+        "E11"
+      ],
+      "error": "Connector does not support read-only tool 'compare_runs'.",
+      "started_at": "2026-12-22T11:02:13.836558Z",
+      "completed_at": "2026-12-22T11:02:13.836559Z"
+    }
+  ],
+  "verification_results": [
+    {
+      "method": "quota_retry_simulation",
+      "status": "performed",
+      "evidence_ids": [
+        "E01",
+        "E02",
+        "E03",
+        "E04",
+        "E05",
+        "E06",
+        "E08"
+      ],
+      "coverage": "synthetic_local_only",
+      "limitations": [
+        "Isolated synthetic simulation tests only whether the mechanism is mathematically possible.",
+        "Does NOT prove the mechanism occurred in the live incident or replace live quota/429 evidence.",
+        "Simulation details: {'requests_per_min': 10000.0, 'quota_per_min': 2000.0, 'max_retries': 2, 'backoff_enabled': True, 'simulated_effective_attempts': 18000.0, 'simulated_throttled_count': 16000.0, 'simulated_amplification_ratio': 1.8}"
+      ],
+      "reproduced_mechanism": true,
+      "live_corroboration": "corroborated_by_live_ids"
+    },
+    {
+      "method": "quota_retry_simulation",
+      "status": "performed",
+      "evidence_ids": [
+        "E01",
+        "E02",
+        "E03",
+        "E04",
+        "E05",
+        "E06",
+        "E08"
+      ],
+      "coverage": "synthetic_local_only",
+      "limitations": [
+        "Isolated synthetic simulation tests only whether the mechanism is mathematically possible.",
+        "Does NOT prove the mechanism occurred in the live incident or replace live quota/429 evidence.",
+        "Simulation details: {'requests_per_min': 10000.0, 'quota_per_min': 2000.0, 'max_retries': 2, 'backoff_enabled': True, 'simulated_effective_attempts': 18000.0, 'simulated_throttled_count': 16000.0, 'simulated_amplification_ratio': 1.8}"
+      ],
+      "reproduced_mechanism": true,
+      "live_corroboration": "corroborated_by_live_ids"
+    },
+    {
+      "method": "quota_retry_simulation",
+      "status": "performed",
+      "evidence_ids": [
+        "E01",
+        "E02",
+        "E03",
+        "E04",
+        "E05",
+        "E06",
+        "E08"
+      ],
+      "coverage": "synthetic_local_only",
+      "limitations": [
+        "Isolated synthetic simulation tests only whether the mechanism is mathematically possible.",
+        "Does NOT prove the mechanism occurred in the live incident or replace live quota/429 evidence.",
+        "Simulation details: {'requests_per_min': 10000.0, 'quota_per_min': 2000.0, 'max_retries': 2, 'backoff_enabled': True, 'simulated_effective_attempts': 18000.0, 'simulated_throttled_count': 16000.0, 'simulated_amplification_ratio': 1.8}"
+      ],
+      "reproduced_mechanism": true,
+      "live_corroboration": "corroborated_by_live_ids"
+    }
+  ],
+  "llm_usage": [],
+  "invalid_citations": [],
+  "warnings": [],
+  "metadata": {
+    "module": "api_failure",
+    "read_only": true,
+    "writes_executed": 0,
+    "graph_snapshot_id": "graph-demo-001",
+    "note": "Central Relay proof gate owns source validity, temporal order, mechanism, alternatives, and final confidence."
+  }
+}
