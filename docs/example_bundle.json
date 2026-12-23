@@ -1,0 +1,550 @@
+{
+  "alert": {
+    "alert_id": "ALT-6e757f85",
+    "site": "MEM",
+    "run": "batch-a824ba87",
+    "observed_at": "2026-12-23T05:35:06Z",
+    "signal": "tracking_lag",
+    "threshold_min": 5,
+    "component": "tracking-view"
+  },
+  "observations": {
+    "get_metrics": {
+      "source_ref": "demo/get_metrics",
+      "component": "tracking-view",
+      "run": "batch-a824ba87",
+      "time_window": {
+        "start": "2026-12-23T05:05:06+00:00",
+        "end": "2026-12-23T05:35:06+00:00"
+      },
+      "event_time": "2026-12-23T05:34:06Z",
+      "captured_at": "2026-12-23T05:35:06Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "data": {
+        "lag_min": 14,
+        "affected_updates": 1840,
+        "throughput": 2000,
+        "baseline": 10000
+      },
+      "provenance": {
+        "site": "MEM"
+      },
+      "error": null,
+      "retries": 0,
+      "duration_ms": 0.0
+    },
+    "compare_runs": {
+      "source_ref": "demo/compare_runs",
+      "component": "scan-monitor",
+      "run": "batch-a824ba87",
+      "time_window": {
+        "start": "2026-12-23T05:05:06+00:00",
+        "end": "2026-12-23T05:35:06+00:00"
+      },
+      "event_time": "2026-12-23T05:35:06Z",
+      "captured_at": "2026-12-23T05:35:06Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "data": {
+        "prior_lag_min": 1,
+        "independent_lag_min": 13,
+        "completed_scans": 10000
+      },
+      "provenance": {
+        "site": "MEM"
+      },
+      "error": null,
+      "retries": 0,
+      "duration_ms": 0.0
+    },
+    "get_recent_errors": {
+      "source_ref": "demo/get_recent_errors",
+      "component": "scan-ingest",
+      "run": "batch-a824ba87",
+      "time_window": {
+        "start": "2026-12-23T05:05:06+00:00",
+        "end": "2026-12-23T05:35:06+00:00"
+      },
+      "event_time": "2026-12-23T05:19:06Z",
+      "captured_at": "2026-12-23T05:35:06Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "data": {
+        "stalled_runs": 0,
+        "crashes": 0,
+        "rejected_auth": 0,
+        "query_errors": 0,
+        "evictions": 0,
+        "missing_fields": 0,
+        "throttled": 8000,
+        "cloud_timeouts": 0,
+        "invalid_records": 0,
+        "service_errors": 0
+      },
+      "provenance": {
+        "site": "MEM"
+      },
+      "error": null,
+      "retries": 0,
+      "duration_ms": 0.0
+    },
+    "get_dependencies": {
+      "source_ref": "demo/get_dependencies",
+      "component": "lineage",
+      "run": "batch-a824ba87",
+      "time_window": {
+        "start": "2026-12-23T05:05:06+00:00",
+        "end": "2026-12-23T05:35:06+00:00"
+      },
+      "event_time": "2026-12-23T05:13:06Z",
+      "captured_at": "2026-12-23T05:35:06Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "data": {
+        "edges": [
+          {
+            "source": "scan-feed",
+            "target": "scan-ingest",
+            "status": "confirmed"
+          },
+          {
+            "source": "import-scheduler",
+            "target": "scan-ingest",
+            "status": "confirmed"
+          },
+          {
+            "source": "scan-contract",
+            "target": "scan-ingest",
+            "status": "confirmed"
+          },
+          {
+            "source": "eta-transform",
+            "target": "scan-ingest",
+            "status": "confirmed"
+          },
+          {
+            "source": "regional-queue",
+            "target": "scan-ingest",
+            "status": "confirmed"
+          },
+          {
+            "source": "publisher-identity",
+            "target": "scan-ingest",
+            "status": "confirmed"
+          },
+          {
+            "source": "worker-pool",
+            "target": "scan-ingest",
+            "status": "confirmed"
+          },
+          {
+            "source": "scan-validation",
+            "target": "scan-ingest",
+            "status": "confirmed"
+          },
+          {
+            "source": "worker-release",
+            "target": "scan-ingest",
+            "status": "confirmed"
+          },
+          {
+            "source": "scan-ingest",
+            "target": "tracking-view",
+            "status": "confirmed"
+          },
+          {
+            "source": "tracking-view",
+            "target": "customer-notifications",
+            "status": "confirmed"
+          },
+          {
+            "source": "tracking-view",
+            "target": "delivery-estimates",
+            "status": "confirmed"
+          }
+        ]
+      },
+      "provenance": {
+        "site": "MEM"
+      },
+      "error": null,
+      "retries": 0,
+      "duration_ms": 0.0
+    },
+    "get_pipeline_history": {
+      "source_ref": "demo/get_pipeline_history",
+      "component": "import-scheduler",
+      "run": "batch-a824ba87",
+      "time_window": {
+        "start": "2026-12-23T05:05:06+00:00",
+        "end": "2026-12-23T05:35:06+00:00"
+      },
+      "event_time": "2026-12-23T05:17:06Z",
+      "captured_at": "2026-12-23T05:35:06Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "data": {
+        "missed_starts": 0,
+        "queued_jobs": 0
+      },
+      "provenance": {
+        "site": "MEM"
+      },
+      "error": null,
+      "retries": 0,
+      "duration_ms": 0.0
+    },
+    "get_schema_diff": {
+      "source_ref": "demo/get_schema_diff",
+      "component": "scan-contract",
+      "run": "batch-a824ba87",
+      "time_window": {
+        "start": "2026-12-23T05:05:06+00:00",
+        "end": "2026-12-23T05:35:06+00:00"
+      },
+      "event_time": "2026-12-23T05:15:06Z",
+      "captured_at": "2026-12-23T05:35:06Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "data": {
+        "removed_required_fields": 0,
+        "incompatible_changes": 0
+      },
+      "provenance": {
+        "site": "MEM"
+      },
+      "error": null,
+      "retries": 0,
+      "duration_ms": 0.0
+    },
+    "get_query_history": {
+      "source_ref": "demo/get_query_history",
+      "component": "eta-transform",
+      "run": "batch-a824ba87",
+      "time_window": {
+        "start": "2026-12-23T05:05:06+00:00",
+        "end": "2026-12-23T05:35:06+00:00"
+      },
+      "event_time": "2026-12-23T05:16:06Z",
+      "captured_at": "2026-12-23T05:35:06Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "data": {
+        "arithmetic_errors": 0,
+        "failed_transforms": 0
+      },
+      "provenance": {
+        "site": "MEM"
+      },
+      "error": null,
+      "retries": 0,
+      "duration_ms": 0.0
+    },
+    "get_cloud_health": {
+      "source_ref": "demo/get_cloud_health",
+      "component": "regional-queue",
+      "run": "batch-a824ba87",
+      "time_window": {
+        "start": "2026-12-23T05:05:06+00:00",
+        "end": "2026-12-23T05:35:06+00:00"
+      },
+      "event_time": "2026-12-23T05:16:06Z",
+      "captured_at": "2026-12-23T05:35:06Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "data": {
+        "regional_errors": 0,
+        "affected_zones": 0
+      },
+      "provenance": {
+        "site": "MEM"
+      },
+      "error": null,
+      "retries": 0,
+      "duration_ms": 0.0
+    },
+    "get_access_audit": {
+      "source_ref": "demo/get_access_audit",
+      "component": "publisher-identity",
+      "run": "batch-a824ba87",
+      "time_window": {
+        "start": "2026-12-23T05:05:06+00:00",
+        "end": "2026-12-23T05:35:06+00:00"
+      },
+      "event_time": "2026-12-23T05:15:06Z",
+      "captured_at": "2026-12-23T05:35:06Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "data": {
+        "expired_keys": 0,
+        "denied_requests": 0
+      },
+      "provenance": {
+        "site": "MEM"
+      },
+      "error": null,
+      "retries": 0,
+      "duration_ms": 0.0
+    },
+    "get_infrastructure": {
+      "source_ref": "demo/get_infrastructure",
+      "component": "worker-pool",
+      "run": "batch-a824ba87",
+      "time_window": {
+        "start": "2026-12-23T05:05:06+00:00",
+        "end": "2026-12-23T05:35:06+00:00"
+      },
+      "event_time": "2026-12-23T05:17:06Z",
+      "captured_at": "2026-12-23T05:35:06Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "data": {
+        "workers_before": 12,
+        "workers_after": 12,
+        "pending_tasks": 0
+      },
+      "provenance": {
+        "site": "MEM"
+      },
+      "error": null,
+      "retries": 0,
+      "duration_ms": 0.0
+    },
+    "get_quality_checks": {
+      "source_ref": "demo/get_quality_checks",
+      "component": "scan-validation",
+      "run": "batch-a824ba87",
+      "time_window": {
+        "start": "2026-12-23T05:05:06+00:00",
+        "end": "2026-12-23T05:35:06+00:00"
+      },
+      "event_time": "2026-12-23T05:18:06Z",
+      "captured_at": "2026-12-23T05:35:06Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "data": {
+        "duplicate_events": 0,
+        "rejected_rows": 0,
+        "missing_scan_ids": 0
+      },
+      "provenance": {
+        "site": "MEM"
+      },
+      "error": null,
+      "retries": 0,
+      "duration_ms": 0.0
+    },
+    "get_recent_changes": {
+      "source_ref": "demo/get_recent_changes",
+      "component": "worker-release",
+      "run": "batch-a824ba87",
+      "time_window": {
+        "start": "2026-12-23T05:05:06+00:00",
+        "end": "2026-12-23T05:35:06+00:00"
+      },
+      "event_time": "2026-12-23T05:14:06Z",
+      "captured_at": "2026-12-23T05:35:06Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "data": {
+        "version_before": 41,
+        "version_after": 42,
+        "changed_services": 1
+      },
+      "provenance": {
+        "site": "MEM"
+      },
+      "error": null,
+      "retries": 0,
+      "duration_ms": 0.0
+    },
+    "get_code_health": {
+      "source_ref": "demo/get_code_health",
+      "component": "worker-release",
+      "run": "batch-a824ba87",
+      "time_window": {
+        "start": "2026-12-23T05:05:06+00:00",
+        "end": "2026-12-23T05:35:06+00:00"
+      },
+      "event_time": "2026-12-23T05:17:06Z",
+      "captured_at": "2026-12-23T05:35:06Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "data": {
+        "exceptions_new_version": 0,
+        "exceptions_previous_version": 0
+      },
+      "provenance": {
+        "site": "MEM"
+      },
+      "error": null,
+      "retries": 0,
+      "duration_ms": 0.0
+    },
+    "get_quota_history": {
+      "source_ref": "demo/get_quota_history",
+      "component": "scan-feed",
+      "run": "batch-a824ba87",
+      "time_window": {
+        "start": "2026-12-23T05:05:06+00:00",
+        "end": "2026-12-23T05:35:06+00:00"
+      },
+      "event_time": "2026-12-23T05:14:06Z",
+      "captured_at": "2026-12-23T05:35:06Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "data": {
+        "previous_quota": 10000,
+        "current_quota": 2000
+      },
+      "provenance": {
+        "site": "MEM"
+      },
+      "error": null,
+      "retries": 0,
+      "duration_ms": 0.0
+    },
+    "get_api_metrics": {
+      "source_ref": "demo/get_api_metrics",
+      "component": "scan-feed",
+      "run": "batch-a824ba87",
+      "time_window": {
+        "start": "2026-12-23T05:05:06+00:00",
+        "end": "2026-12-23T05:35:06+00:00"
+      },
+      "event_time": "2026-12-23T05:17:06Z",
+      "captured_at": "2026-12-23T05:35:06Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "data": {
+        "request_rate": 10000,
+        "baseline_request_rate": 10000,
+        "status_counts": {
+          "200": 2000,
+          "429": 8000,
+          "503": 0,
+          "401": 0
+        }
+      },
+      "provenance": {
+        "site": "MEM"
+      },
+      "error": null,
+      "retries": 0,
+      "duration_ms": 0.0
+    },
+    "get_api_responses": {
+      "source_ref": "demo/get_api_responses",
+      "component": "scan-ingest",
+      "run": "batch-a824ba87",
+      "time_window": {
+        "start": "2026-12-23T05:05:06+00:00",
+        "end": "2026-12-23T05:35:06+00:00"
+      },
+      "event_time": "2026-12-23T05:19:06Z",
+      "captured_at": "2026-12-23T05:35:06Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "data": {
+        "samples": [
+          {
+            "status_code": 429
+          }
+        ]
+      },
+      "provenance": {
+        "site": "MEM"
+      },
+      "error": null,
+      "retries": 0,
+      "duration_ms": 0.0
+    },
+    "get_provider_health": {
+      "source_ref": "demo/get_provider_health",
+      "component": "scan-feed",
+      "run": "batch-a824ba87",
+      "time_window": {
+        "start": "2026-12-23T05:05:06+00:00",
+        "end": "2026-12-23T05:35:06+00:00"
+      },
+      "event_time": "2026-12-23T05:16:06Z",
+      "captured_at": "2026-12-23T05:35:06Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "data": {
+        "failed_probes": 0,
+        "total_probes": 10
+      },
+      "provenance": {
+        "site": "MEM"
+      },
+      "error": null,
+      "retries": 0,
+      "duration_ms": 0.0
+    },
+    "get_peer_consumer_health": {
+      "source_ref": "demo/get_peer_consumer_health",
+      "component": "scan-feed",
+      "run": "batch-a824ba87",
+      "time_window": {
+        "start": "2026-12-23T05:05:06+00:00",
+        "end": "2026-12-23T05:35:06+00:00"
+      },
+      "event_time": "2026-12-23T05:19:06Z",
+      "captured_at": "2026-12-23T05:35:06Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "data": {
+        "affected_peers": 2
+      },
+      "provenance": {
+        "site": "MEM"
+      },
+      "error": null,
+      "retries": 0,
+      "duration_ms": 0.0
+    },
+    "get_retry_history": {
+      "source_ref": "demo/get_retry_history",
+      "component": "scan-feed",
+      "run": "batch-a824ba87",
+      "time_window": {
+        "start": "2026-12-23T05:05:06+00:00",
+        "end": "2026-12-23T05:35:06+00:00"
+      },
+      "event_time": "2026-12-23T05:18:06Z",
+      "captured_at": "2026-12-23T05:35:06Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "data": {
+        "retry_amplification_ratio": 1.0
+      },
+      "provenance": {
+        "site": "MEM"
+      },
+      "error": null,
+      "retries": 0,
+      "duration_ms": 0.0
+    }
+  }
+}

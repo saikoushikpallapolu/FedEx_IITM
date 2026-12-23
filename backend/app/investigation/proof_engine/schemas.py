@@ -35,6 +35,10 @@ class Hypothesis(BaseModel):
     component: str = "unknown"
     is_open_alternative: bool = False
     requires_corroboration: list[str] = Field(default_factory=list)
+    # Optional integration contract populated by the trusted workflow only.
+    observations: dict[str, PredictionState] = Field(default_factory=dict)
+    ordered_ids: list[str] = Field(default_factory=list)
+    unresolved_checks: list[str] = Field(default_factory=list)
 
 
 class Prediction(BaseModel):

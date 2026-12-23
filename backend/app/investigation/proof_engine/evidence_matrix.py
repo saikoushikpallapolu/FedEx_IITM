@@ -33,7 +33,12 @@ class EvidenceMatrixBuilder:
                 keywords = {word for word in haystack.replace("/", " ").replace("-", " ").split() if len(word) >= 4}
                 matches = sum(1 for word in keywords if word in text)
 
-                if not usable:
+                if hyp.observations:
+                    state = hyp.observations.get(ev.id, PredictionState.NEUTRAL)
+                    if not usable or ev.coverage != "complete":
+                        state = PredictionState.UNKNOWN
+                    explanation = "Scoped playbook prediction against retrieved values."
+                elif not usable:
                     state = PredictionState.UNKNOWN
                     explanation = f"Evidence {ev.id} is not usable: {ev.availability}/{ev.freshness}/{ev.coverage}."
                 elif "429" in text or "rate_limit" in text or "quota" in text:

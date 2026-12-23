@@ -56,7 +56,7 @@ def _normalize_graph(graph: Any) -> DependencyGraphManager:
                         "direction": edge.get("direction", "upstream_to_downstream"),
                         "evidence_source": edge.get("evidence_source", edge.get("source_id")),
                         "source_evidence_ids": edge.get("source_evidence_ids", []),
-                        "status": str(edge.get("status", "CONFIRMED")).upper(),
+                        "status": str(edge.get("status", "ASSUMED")).upper(),
                     }
                 )
         return DependencyGraphManager(normalized)
@@ -101,9 +101,7 @@ def run_proof_engine(
     contradiction_counts: dict[str, int] = {}
     for hyp in hypothesis_list:
         support_counts[hyp.id] = sum(
-            1
-            for row in matrix.entries.values()
-            if getattr(row.get(hyp.id), "state", None) == PredictionState.SUPPORTS
+            1 for row in matrix.entries.values() if getattr(row.get(hyp.id), "state", None) == PredictionState.SUPPORTS
         )
         contradiction_counts[hyp.id] = sum(
             1
@@ -122,6 +120,10 @@ def run_proof_engine(
     else:
         candidate = None
 
+    # Evaluate one named hypothesis per symptom, retaining actual rivals for the gate.
+    target = verification_options.get("evaluate_id")
+    if target is not None:
+        candidate = next(h for h in hypothesis_list if h.id == target and h.observations)
     verification = IndependentVerifier().verify(
         incident_context.model_dump(mode="json"),
         evidence_list,
@@ -149,6 +151,22 @@ def run_proof_engine(
             hypothesis_list,
         )
 
+    if (
+        candidate
+        and candidate.observations
+        and (
+            verification.unsupported_claims
+            or verification.temporal_inconsistencies
+            or verification.contradicting_evidence_ids
+            or verification.missing_evidence
+        )
+    ):
+        if proof.final_gate_status.value != "FAIL":
+            proof.final_gate_status = type(proof.final_gate_status).INCONCLUSIVE
+        if proof.rival_explanations.value != "FAIL":
+            proof.rival_explanations = type(proof.final_gate_status).INCONCLUSIVE
+        proof.passed_gates = [x for x in proof.passed_gates if x != "RIVAL_EXPLANATIONS"]
+        proof.unresolved_questions.append("A reviewer objection requires investigation.")
     missing = sorted(
         ev.id
         for ev in evidence_list
@@ -162,6 +180,8 @@ def run_proof_engine(
         for req in hyp.requires_corroboration
         if req not in {ev.id for ev in evidence_list}
     )
+    if candidate and candidate.observations:
+        missing.extend(candidate.unresolved_checks)
     missing = list(dict.fromkeys(missing))
 
     counterfactual: CounterfactualResult | None = None
@@ -184,12 +204,11 @@ def run_proof_engine(
         )
     )
     unresolved_rivals = bool(
-        candidate
-        and any(
-            hyp.id != candidate.id and support_counts[hyp.id] > 0
-            for hyp in hypothesis_list
-        )
+        candidate and any(hyp.id != candidate.id and support_counts[hyp.id] > 0 for hyp in hypothesis_list)
     )
+    if candidate and candidate.observations:
+        unresolved_rivals = proof.rival_explanations.value != "PASS"
+        external_corroboration = False
     material_contradictions = bool(candidate and contradiction_counts[candidate.id] > 0)
     confidence = ConfidenceEvaluator().evaluate(
         proof,
@@ -200,7 +219,7 @@ def run_proof_engine(
         missing_critical_evidence=bool(missing),
     )
 
-    root_cause = candidate.title if candidate and proof.final_gate_status.value == "PASS" else None
+    root_cause = candidate.title if candidate and confidence.status.startswith("supported/") else None
     status = (
         confidence.status
         if confidence.status in {"supported/high", "supported/moderate", "suspected/low", "inconclusive"}
@@ -232,9 +251,7 @@ def run_proof_engine(
             dependency_path = paths[0]
 
     rival_causes = [
-        hyp.title
-        for hyp in hypothesis_list
-        if candidate and hyp.id != candidate.id and support_counts[hyp.id] > 0
+        hyp.title for hyp in hypothesis_list if candidate and hyp.id != candidate.id and support_counts[hyp.id] > 0
     ]
     warnings = list(validation.warnings)
     warnings.extend(validation.invalid_citations)

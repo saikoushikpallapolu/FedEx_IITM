@@ -139,6 +139,7 @@ class GeminiAdapter:
             "generationConfig": {
                 "temperature": self.temperature,
                 "responseMimeType": "application/json",
+                "maxOutputTokens": 1536,
                 "responseSchema": schema,
             },
         }
@@ -172,6 +173,7 @@ class GeminiAdapter:
             "temperature": self.temperature,
             "input_tokens": input_tokens,
             "output_tokens": output_tokens,
+            "total_tokens": usage_meta.get("totalTokenCount"),
             "duration_ms": round(elapsed_ms, 2),
         }
 
