@@ -151,6 +151,24 @@ def run_proof_engine(
             hypothesis_list,
         )
 
+    # A blind reviewer sees every hypothesis. A claim scoped to a rejected
+    # rival is informational only when the local matrix independently refutes it.
+    # Unscoped, unknown, ambiguous and candidate objections remain blocking.
+    if target and candidate and verification.method == "fresh_context_adversarial_review":
+        rejected = {
+            h.id for h in hypothesis_list
+            if h.id != candidate.id and not h.is_open_alternative
+            and contradiction_counts.get(h.id, 0) > 0
+        }
+        blocking = []
+        for claim in verification.unsupported_claims:
+            scope, separator, detail = claim.partition("|")
+            if separator and scope.strip() in rejected and detail.strip() and "|" not in detail:
+                verification.rejected_rival_claims.append(claim)
+            else:
+                blocking.append(claim)
+        verification.unsupported_claims = blocking
+
     if (
         candidate
         and candidate.observations

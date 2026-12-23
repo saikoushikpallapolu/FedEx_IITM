@@ -72,7 +72,7 @@ it('starts a selected investigation, shows the returned report and retrieves his
   }))
   vi.stubGlobal('fetch', spy)
   render(<Workspace />)
-  fireEvent.click(await screen.findByText('Start investigation'))
+  fireEvent.click(await screen.findByText('Snapshot lab'))
   fireEvent.click(screen.getByLabelText(/Hide quota history/))
   fireEvent.click(screen.getByText('Run investigation'))
   expect(await screen.findByText('Root cause still open')).toBeVisible()

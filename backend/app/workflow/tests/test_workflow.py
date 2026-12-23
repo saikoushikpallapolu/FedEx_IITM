@@ -305,3 +305,25 @@ def test_renamed_service():
             e[field] = mapping.get(e[field], e[field])
     b.alert = b.alert.model_copy(update={"component": "updates"})
     assert run(b)["status"] == "Supported"
+
+
+@pytest.mark.parametrize(
+    "scope,expected",
+    [
+        ("traffic", "Supported"),
+        ("quota", "Inconclusive"),
+        ("global", "Inconclusive"),
+        ("unrecognized", "Inconclusive"),
+    ],
+)
+def test_reviewer_claim_scope(scope, expected):
+    claim = scope + "|Requests were rate limited solely due to an internal traffic surge rather than quota reduction"
+    model = FakeLLM(responses=[
+        {"hypotheses": ["quota", "traffic"], "tools": ["get_quota_history"]},
+        {"unsupported_claims": [claim]},
+    ])
+    result = run(simulate("quota"), model=model)
+    assert result["status"] == expected
+    review = result["proofs"][0]["report"]["verification"]
+    assert review["rejected_rival_claims"] == ([claim] if scope == "traffic" else [])
+    assert review["unsupported_claims"] == ([] if scope == "traffic" else [claim])

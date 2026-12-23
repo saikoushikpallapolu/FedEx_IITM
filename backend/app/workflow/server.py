@@ -17,7 +17,8 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .contracts import LABELS, TOOLS, Bundle
 from .graph import investigate
-from .model import GeminiAdapter, configured
+from .model import GeminiAdapter
+from .live import Line, FAULTS, env_key, DEFAULT_MODEL
 from .playbooks import BOOKS
 from .scenarios import HUBS, SCENARIOS, simulate
 
@@ -110,7 +111,7 @@ def config():
     return dict(
         hubs=HUBS,
         scenarios=SCENARIOS,
-        gemini=configured(),
+        gemini=bool(env_key()),
         tools=LABELS,
         books=[
             dict(
@@ -126,12 +127,13 @@ def config():
 
 
 async def execute(bundle, use_model, source):
-    if use_model and not configured():
+    key = env_key() if use_model else None
+    if use_model and not key:
         raise HTTPException(409, "Gemini is not configured on this server.")
     if slots.locked():
         raise HTTPException(429, "Investigation capacity reached. Please retry.")
     async with slots:
-        model = GeminiAdapter.from_env(timeout_seconds=6) if use_model else None
+        model = GeminiAdapter(api_key=key, model=os.getenv("GEMINI_MODEL") or DEFAULT_MODEL, timeout_seconds=6) if key else None
         r = await investigate(bundle.alert, bundle, model=model)
         r["source"] = source
         return await asyncio.to_thread(save, r)
@@ -187,6 +189,52 @@ def review(run_id: str, body: dict):
         )
         c.execute("UPDATE history SET payload=? WHERE id=?", (json.dumps(r), run_id))
     return r
+
+
+
+line = Line()
+
+
+class Control(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    fault: str
+    site: str
+    gemini: bool = False
+    hide: bool = False
+
+
+@app.get("/api/line")
+async def monitor():
+    line.start(save)
+    return line.state()
+
+
+@app.post("/api/line/inject")
+async def inject(body: Control):
+    if body.fault not in FAULTS or body.site not in HUBS:
+        raise HTTPException(422, "Unsupported control")
+    key = None
+    if body.gemini:
+        key = env_key()
+        if not key or len(key) > 256:
+            raise HTTPException(409, "Set GOOGLE_API_KEY in the repository .env or select Local.")
+    line.start(save)
+    try:
+        line.inject(body.fault, body.site, body.hide, key)
+    except ValueError:
+        raise HTTPException(
+            409, "Restore the running line before injecting another fault."
+        )
+    return line.state()
+
+
+@app.post("/api/line/restore")
+async def restore():
+    try:
+        line.restore()
+    except ValueError:
+        raise HTTPException(409, "Wait for the current investigation to finish.")
+    return line.state()
 
 
 app.mount(

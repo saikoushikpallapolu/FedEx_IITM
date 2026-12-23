@@ -1,5 +1,14 @@
+import {
+  AgentFlow,
+  Responses,
+  type Visit,
+  type ModelCall,
+  type Review,
+} from './AgentFlow'
+import Live from './Live'
 import { useState, useEffect, useRef } from 'react'
 import {
+  Radio,
   Activity,
   ArrowRight,
   Box,
@@ -43,6 +52,47 @@ type Setup = {
     rival: string
   }[]
 }
+type Book = Setup['books'][number]
+const guides: Record<string, string> = {
+  quota:
+    'Look for a lower quota and HTTP 429 responses while demand stays at or below baseline but above the new limit. Check other consumers and rule out excessive retries.',
+  burst:
+    'Look for HTTP 429 responses as demand climbs above baseline and the unchanged quota. Check that retries have not doubled the traffic.',
+  outage:
+    'Check for HTTP 503 responses, failed provider probes and failures affecting other consumers. A single failing client is weaker evidence.',
+  pipeline:
+    'Look for missed starts and queued jobs while worker capacity remains stable or grows.',
+  schema:
+    'Compare schema versions for a removed required field. Check that individual scans still carry their scan IDs.',
+  sql: 'Check whether arithmetic errors coincide with failed transformations while the input schema stays compatible.',
+  cloud:
+    'Look for regional errors across multiple zones and verify that access requests were not denied.',
+  auth: 'Match expired keys and denied requests to HTTP 401 responses. Check whether provider probes and other consumers remain healthy.',
+  infra:
+    'Look for a drop in worker count and pending tasks. Verify that scheduled jobs started on time.',
+  quality:
+    'Look for duplicate events and rejected rows while the schema remains compatible.',
+  code: 'Compare exceptions on the old and new releases. Check that only the new version crashes and worker capacity has not fallen.',
+}
+function exampleFor(b: Book) {
+  if (b.domain === 'API')
+    return b.tools.includes('get_provider_health')
+      ? 'outage'
+      : b.tools.includes('get_peer_consumer_health')
+        ? 'quota'
+        : 'burst'
+  return (
+    (
+      {
+        GCP: 'cloud',
+        Access: 'auth',
+        Infrastructure: 'infra',
+        'Data quality': 'quality',
+        Application: 'code',
+      } as Record<string, string>
+    )[b.domain] ?? b.domain.toLowerCase()
+  )
+}
 type Summary = {
   id: string
   created_at: string
@@ -66,7 +116,7 @@ type Summary = {
     model_calls: number
     tokens: number | null
     mode: string
-    models: { model: string; status: string; purpose: string }[]
+    models: ModelCall[]
   }
 }
 type Observation = {
@@ -99,10 +149,11 @@ type Proof = {
       unresolved_questions: string[]
       supporting_evidence_ids: string[]
     }
-    verification: { method: string; recommended_checks: string[] }
+    verification: Review & { method: string; recommended_checks: string[] }
   }
 }
 type Result = Summary & {
+  execution?: Visit[]
   proofs: Proof[]
   missing: string[]
   warnings: string[]
@@ -148,7 +199,8 @@ const initial: Sim = {
   gemini: false,
 }
 const clock = (t: string) => new Date(t).toISOString().slice(11, 19) + ' UTC'
-function fact(ev: Observation) {
+function fact(ev: Observation, live: boolean) {
+  const unit = live ? ' per second' : ' per minute'
   const v = ev.redacted_value
   const n = (key: string) =>
     typeof v[key] === 'number' ? fmt(v[key] as number) : '—'
@@ -158,7 +210,7 @@ function fact(ev: Observation) {
       n('previous_quota') +
       ' to ' +
       n('current_quota') +
-      ' per minute'
+      unit
     )
   if ('lag_min' in v)
     return (
@@ -181,7 +233,7 @@ function fact(ev: Observation) {
       n('baseline_request_rate') +
       ' to ' +
       n('request_rate') +
-      ' per minute'
+      unit
     )
   if ('version_after' in v)
     return (
@@ -487,6 +539,15 @@ function RunView({
           {w}
         </div>
       ))}
+      {(tab === 'Diagnosis' || tab === 'Investigation log') && (
+        <Responses
+          calls={r.usage.models}
+          trace={r.trace}
+          reviews={r.proofs
+            .map((p) => p.report.verification)
+            .filter((v) => v.method === 'fresh_context_adversarial_review')}
+        />
+      )}
       {tab === 'Diagnosis' && (
         <>
           <div className="layout">
@@ -543,8 +604,10 @@ function RunView({
                           .map((e) => (
                             <div key={e.id} className="fact">
                               {cite([e.id])}
-                              <small>{clock(e.event_time).slice(0, 5)}</small>
-                              <span>{fact(e)}</span>
+                              <small>{clock(e.event_time).slice(0, 8)}</small>
+                              <span>
+                                {fact(e, r.source === 'Live simulation')}
+                              </span>
                             </div>
                           ))}
                       </div>
@@ -687,6 +750,9 @@ function RunView({
       )}
       {tab === 'Investigation log' && (
         <>
+          {!!r.execution?.length && (
+            <AgentFlow key={r.id} visits={r.execution} phase="Recorded" />
+          )}
           <section className="card">
             <h3>Investigation timeline</h3>
             {r.trace.map((x, i) => (
@@ -758,11 +824,15 @@ function RunView({
 }
 
 export default function Workspace() {
+  const guide = useRef<HTMLDialogElement>(null)
+  const [book, chooseBook] = useState<Book>()
+  const example = book ? exampleFor(book) : ''
+  const [preset, setPreset] = useState<{ fault: string }>()
   const [config, setConfig] = useState<Setup>(),
     [runs, setRuns] = useState<Summary[]>([]),
     [run, setRun] = useState<Result>()
   const [sim, setSim] = useState(initial),
-    [page, setPage] = useState('Investigation'),
+    [page, setPage] = useState('Live flow'),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(''),
     [search, setSearch] = useState('')
@@ -779,6 +849,7 @@ export default function Workspace() {
         ])
         if (!alive) return
         setConfig(setup)
+        setSim((prev) => ({ ...prev, gemini: setup.gemini }))
         setRuns(items)
         if (items.length) {
           const latest = await request<Result>('runs/' + items[0].id)
@@ -829,6 +900,17 @@ export default function Workspace() {
     dialog.current?.showModal()
   }
   function visit(next: string) {
+    if (next === 'Run history' || next === 'Investigation') {
+      request<Summary[]>('runs')
+        .then((items) => {
+          setRuns(items)
+          if (next === 'Investigation' && items[0] && items[0].id !== run?.id)
+            request<Result>('runs/' + items[0].id)
+              .then(setRun)
+              .catch(() => setError('Could not load report'))
+        })
+        .catch(() => setError('Could not load history'))
+    }
     setPage(next)
     setSearch('')
     setError('')
@@ -857,6 +939,7 @@ export default function Workspace() {
           </div>
           <nav>
             {[
+              ['Live flow', Radio],
               ['Investigation', Activity],
               ['Run history', History],
               ['Playbooks', BookOpen],
@@ -877,7 +960,7 @@ export default function Workspace() {
             disabled={!config || !!busy}
           >
             <FlaskConical />
-            Simulate incident
+            Snapshot lab
           </button>
         </div>
       </header>
@@ -892,6 +975,17 @@ export default function Workspace() {
           <div className="busy" role="status">
             <Workflow />
             {busy}
+          </div>
+        )}
+        {config && !loading && (
+          <div hidden={page !== 'Live flow'}>
+            <Live
+              preset={preset}
+              hubs={config.hubs}
+              show={(id) =>
+                perform(() => request('runs/' + id), 'Loading report…')
+              }
+            />
           </div>
         )}
         {config && page === 'Investigation' && run && (
@@ -984,31 +1078,109 @@ export default function Workspace() {
                 </div>
                 <h1>Failure playbooks</h1>
                 <p>
-                  Nine domains. Each playbook tests a cause against competing
-                  explanations.
+                  {config.books.length} investigation guides across{' '}
+                  {new Set(config.books.map((b) => b.domain)).size} domains.
+                  Select a guide to see what Relay checks and try a simulated
+                  incident.
                 </p>
               </div>
             </div>
             <div className="books">
               {config.books.map((b) => (
-                <section className="card" key={b.title}>
-                  <div className="kicker">{b.domain}</div>
-                  <h3>{b.title}</h3>
-                  <p>{b.effect}</p>
-                  <p>
-                    <strong>Rule out</strong> · {b.rival}
-                  </p>
-                  <details>
-                    <summary>
-                      {b.tools.length} planned checks <ChevronDown />
-                    </summary>
-                    {b.tools.map((t) => (
-                      <p key={t}>{config.tools[t]}</p>
-                    ))}
-                  </details>
-                </section>
+                <button
+                  className="card guidecard"
+                  key={b.title}
+                  aria-haspopup="dialog"
+                  onClick={() => {
+                    chooseBook(b)
+                    guide.current?.showModal()
+                  }}
+                >
+                  <span className="kicker">
+                    {b.domain} · {b.tools.length} checks
+                  </span>
+                  <strong>{b.title}</strong>
+                  <span>{b.effect}</span>
+                  <span className="textlink">
+                    Explore playbook <ArrowRight />
+                  </span>
+                </button>
               ))}
             </div>
+            <dialog ref={guide} className="guide" aria-labelledby="booktitle">
+              {book && (
+                <>
+                  <div className="line">
+                    <span className="kicker">
+                      <BookOpen />
+                      {book.domain} · Playbook
+                    </span>
+                    <button
+                      aria-label="Close playbook"
+                      onClick={() => guide.current?.close()}
+                    >
+                      <X />
+                    </button>
+                  </div>
+                  <h2 id="booktitle">{book.title}</h2>
+                  <p>Observed symptom · {book.effect}</p>
+                  <h3>What would support this cause?</h3>
+                  <p>{guides[example]}</p>
+                  <h3>Evidence to check</h3>
+                  <ul>
+                    {book.tools.map((t) => (
+                      <li key={t}>{config.tools[t]}</li>
+                    ))}
+                  </ul>
+                  <p>
+                    <b>Also consider</b> · {book.rival}
+                  </p>
+                  <p className="guidehint">
+                    Missing evidence stays unknown. Gemini can suggest checks
+                    and review findings. Relay evaluates the evidence locally.
+                  </p>
+                  <div className="actions">
+                    {[
+                      'quota',
+                      'burst',
+                      'outage',
+                      'schema',
+                      'auth',
+                      'pipeline',
+                    ].includes(example) && (
+                      <button
+                        className="primary"
+                        onClick={() => {
+                          guide.current?.close()
+                          setPreset({ fault: example })
+                          visit('Live flow')
+                        }}
+                      >
+                        <Radio />
+                        Set up live fault
+                      </button>
+                    )}
+                    {config.scenarios[example] && (
+                      <button
+                        className="textlink"
+                        onClick={() => {
+                          guide.current?.close()
+                          setSim({
+                            ...initial,
+                            scenario: example,
+                            gemini: config.gemini,
+                          })
+                          open()
+                        }}
+                      >
+                        <FlaskConical />
+                        Try in Snapshot lab
+                      </button>
+                    )}
+                  </div>
+                </>
+              )}
+            </dialog>
           </>
         )}
         <footer>

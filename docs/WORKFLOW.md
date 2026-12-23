@@ -4,7 +4,7 @@
 
 The integrated route accepts a single scoped alert and a reader. Each request creates its own investigation context. LangGraph executes observe → classify → hypothesize → plan ⇄ collect → verify → report. Failure of a proof can trigger another round to check remaining alternatives. A later read cannot override an unresolved reviewer objection. An alert clears early only if two distinct sources show acceptable lag, no affected updates, completed scans and healthy processing counters.
 
-The simulator supplies in-memory timestamped observations, separate from the diagnosis code. It does not operate a running parcel pipeline. Ingestion of real service logs, cross-alert grouping, and ongoing monitoring require the platform team's source adapters. The UI supports file-based snapshots and generated telemetry. Use sanitized internal identifiers only. Do not upload customer records.
+The Snapshot lab supplies in-memory timestamped observations. Live flow runs a local SQLite queue with a one-second worker and freezes observations when lag exceeds the configured threshold. Both use synthetic shipment events. Ingestion of real service logs, cross-alert grouping, and ongoing monitoring require the platform team's source adapters. The UI supports file-based snapshots and generated telemetry. Use sanitized internal identifiers only. Do not upload customer records.
 
 ## Person 1 · plug in a read-only connector
 
@@ -31,7 +31,7 @@ The planner reserves up to four independent reads per round, never schedules the
 
 ### Optional Gemini
 
-Offline analysis is available without credentials. To enable Gemini set GEMINI_API_KEY and GEMINI_MODEL in the server environment before launching. Use a model supporting structured generateContent responses. Select **Use Gemini** for a simulation or add --gemini to the CLI. Keep keys off the frontend. The upload button always uses offline mode. No key is bundled.
+Offline analysis is available without credentials. The dashboard reads GOOGLE_API_KEY or GEMINI_API_KEY from the server environment or the ignored repository-root .env. GEMINI_MODEL optionally overrides the server default. The CLI requires both a key and GEMINI_MODEL in the environment. Use a model supporting structured generateContent responses. Select **Use Gemini** for a simulation or add --gemini to the CLI. Keep keys off the frontend. The upload button always uses offline mode. No key is bundled.
 
 The first request shortlists competing mechanisms and recommends registered tools using only the catalog, signal and aggregate error counts. A fresh second context can challenge one candidate using scoped observations and alternatives without investigator votes. Further candidates use the deterministic verifier. Temperature is zero, seed unspecified and output capped at 1,536 tokens per invocation. Prompts are in [model.py](../backend/app/workflow/model.py) and [verifier.py](../backend/app/investigation/proof_engine/verifier.py). The report contains per-call model names, hashes, latency, token usage where available, and fallback status. Malformed or unavailable responses fall back to deterministic logic. A model cannot assert a confirmed diagnosis, access credentials or request a write. Production use requires external data processing approval. Automated integration tests use HTTPX MockTransport, with no external requests.
 

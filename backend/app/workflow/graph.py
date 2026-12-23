@@ -40,6 +40,7 @@ class Investigation:
         self.records = {}
         self.values = {}
         self.trace = []
+        self.execution = []
         self.plan = {"hypotheses": [], "tools": []}
         self.round = 0
         self.reason = ""
@@ -53,6 +54,7 @@ class Investigation:
         self.scores = {}
         self.warnings = []
         self.challenged = False
+        self.on_step = None
 
     def elapsed(self):
         return round((time.monotonic() - self.start) * 1000, 2)
@@ -66,6 +68,9 @@ class Investigation:
                 evidence_ids=ids or [],
             )
         )
+
+        if self.on_step:
+            self.on_step(self.trace[-1])
 
     async def fetch(self, name, seq):
         start = time.monotonic()
@@ -177,6 +182,10 @@ class Investigation:
                 async with asyncio.timeout(
                     min(8, self.deadline - time.monotonic() - 0.1)
                 ):
+                    self.step(
+                        "Gemini · planning",
+                        "Requesting competing explanations and read-only checks",
+                    )
                     self.plan = await asyncio.to_thread(
                         self.model.plan,
                         self.a.signal,
@@ -184,6 +193,20 @@ class Investigation:
                     )
             except TimeoutError:
                 self.warnings.append("Model planning timed out. Local planning used.")
+        if self.model.log:
+            entry = self.model.log[0]
+            if entry["status"] == "ok":
+                self.step(
+                    "Gemini · proposed checks",
+                    ", ".join(self.plan["hypotheses"])
+                    + " → "
+                    + ", ".join(self.plan["tools"]),
+                )
+            else:
+                self.step(
+                    "Gemini unavailable",
+                    entry.get("error", "No valid response") + ". Local planning used.",
+                )
         model_keys = self.plan["hypotheses"][:4]
         self.books = list(dict.fromkeys(self.active + model_keys + keys))[
             : max(4, len(self.active))
@@ -445,6 +468,12 @@ class Investigation:
             if time.monotonic() >= self.deadline:
                 self.reason = "Deadline reached"
                 break
+            before = len(self.model.log)
+            if self.model.client and before < 2:
+                self.step(
+                    "Gemini · independent review",
+                    "Checking timing, contradictions and missing observations.",
+                )
             try:
                 async with asyncio.timeout(
                     max(0.001, self.deadline - time.monotonic())
@@ -453,6 +482,17 @@ class Investigation:
             except TimeoutError:
                 self.reason = "Deadline reached"
                 break
+            if len(self.model.log) > before:
+                entry = self.model.log[-1]
+                self.step(
+                    "Gemini · review returned"
+                    if entry["status"] == "ok"
+                    else "Gemini review unavailable",
+                    str(result["report"]["verification"].get("recommended_checks", []))
+                    if entry["status"] == "ok"
+                    else entry.get("error", "No valid response")
+                    + ". Local verifier used.",
+                )
             self.reports.append(result)
             r = result["report"]
             for label in r["missing_evidence"]:
@@ -592,13 +632,31 @@ class State(TypedDict):
 def compile_graph():
     graph = StateGraph(State)
 
-    def node(method):
+    def node(name, method):
         async def action(s):
             job = s["job"]
-            result = method(job)
-            if asyncio.iscoroutine(result):
-                await result
-            return {"job": job}
+            start = job.elapsed()
+            visit = dict(node=name, start_ms=start, status="running")
+            job.execution.append(visit)
+            offset = len(job.trace)
+            first_call = len(job.model.log)
+            try:
+                result = method(job)
+                if asyncio.iscoroutine(result):
+                    result = await result
+                visit["status"] = "done"
+                if name == "report":
+                    return {"result": result}
+                return {"job": job}
+            except BaseException:
+                visit["status"] = "failed"
+                raise
+            finally:
+                visit["ms"] = round(job.elapsed() - start, 2)
+                visit["steps"] = job.trace[offset:]
+                visit["models"] = [dict(m) for m in job.model.log[first_call:]]
+                if name == "plan" and job.reason:
+                    visit["decision"] = job.reason
 
         return action
 
@@ -610,8 +668,8 @@ def compile_graph():
         ("collect", Investigation.collect),
         ("verify", Investigation.verify),
     ]:
-        graph.add_node(name, node(fn))
-    graph.add_node("report", lambda s: {"result": s["job"].finish()})
+        graph.add_node(name, node(name, fn))
+    graph.add_node("report", node("report", Investigation.finish))
     graph.add_edge(START, "observe")
     graph.add_edge("observe", "classify")
     graph.add_conditional_edges(
@@ -632,10 +690,14 @@ WORKFLOW = compile_graph()
 
 
 async def investigate(
-    alert: Alert, reader: Reader, *, model=None, seconds=60, max_calls=20
+    alert: Alert, reader: Reader, *, model=None, seconds=60, max_calls=20, on_step=None, execution=None
 ):
     job = Investigation(alert, reader, model, seconds, max_calls)
+    job.on_step = on_step
+    if execution is not None:
+        job.execution = execution
     state = await WORKFLOW.ainvoke(
         {"job": job, "result": {}}, config={"recursion_limit": 25}
     )
+    state["result"]["execution"] = job.execution
     return state["result"]

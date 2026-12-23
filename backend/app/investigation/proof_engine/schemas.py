@@ -103,6 +103,7 @@ class VerificationResult(BaseModel):
     contradicting_evidence_ids: list[str] = Field(default_factory=list)
     missing_evidence: list[str] = Field(default_factory=list)
     unsupported_claims: list[str] = Field(default_factory=list)
+    rejected_rival_claims: list[str] = Field(default_factory=list)
     temporal_inconsistencies: list[str] = Field(default_factory=list)
     alternative_hypotheses: list[str] = Field(default_factory=list)
     recommended_checks: list[str] = Field(default_factory=list)

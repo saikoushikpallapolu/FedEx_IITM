@@ -884,3 +884,13 @@ label input:not([type='checkbox']) {
     font-size: 21px;
   }
 }
+.books .guidecard {flex-direction:column;align-items:flex-start;text-align:left;justify-content:flex-start;color:var(--muted);font-weight:400}
+.guidecard strong {font-size:17px;line-height:1.35;color:#201c32}
+.guidecard:hover {border-color:#956cd8;background:#faf8ff}
+.guidecard .textlink {margin-top:auto;padding:10px 0 0;display:flex;gap:8px;align-items:center;font-weight:600}
+dialog.guide {width:min(540px,95vw);max-height:90vh}
+.guide h3 {margin:18px 0 4px;font-size:14px}
+.guide ul {padding-left:20px;margin:6px 0 12px;font-size:13px;line-height:1.8}
+.guide li::marker {color:var(--purple)}
+.guide .guidehint {margin:16px 0;background:var(--lav);padding:12px;border-radius:10px}
+.guide .actions {flex-wrap:wrap}

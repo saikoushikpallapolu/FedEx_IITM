@@ -25,7 +25,10 @@ SCHEMA = {
 
 def configured():
     return bool(
-        os.getenv("GEMINI_API_KEY", "").strip()
+        (
+            os.getenv("GEMINI_API_KEY", "").strip()
+            or os.getenv("GOOGLE_API_KEY", "").strip()
+        )
         and re.fullmatch(r"[a-zA-Z0-9.-]{2,90}", os.getenv("GEMINI_MODEL", ""))
     )
 
@@ -49,7 +52,6 @@ class Meter:
         entry = dict(
             purpose="plan" if schema is SCHEMA else "challenge",
             model=getattr(self.client, "model", "unknown"),
-            prompt_hash=compute_prompt_hash(redact_string(prompt)),
             status="fallback",
             input_tokens=None,
             output_tokens=None,
@@ -57,7 +59,24 @@ class Meter:
         self.log.append(entry)
         self.client.last_usage = {}
         try:
-            payload = self.client.generate_structured(prompt, schema)
+            # A public summary travels alongside the structured fields. It never
+            # participates in tool selection, proof gates or confidence scoring.
+            task = (
+                "Describe the observed symptom and which check would separate the likely causes. Do not diagnose."
+                if schema is SCHEMA else
+                "Summarize what the evidence supports, any important gap and the next check. Never claim an action was taken. "
+                "Use unsupported_claims only for material unresolved assertions needed to support the leading explanation. "
+                "Do not list rejected rivals as objections. If several mechanisms remain plausible, explain the missing discriminator in missing_evidence."
+            )
+            response_schema = {
+                **schema,
+                "properties": {**schema["properties"], "summary": {"type": "STRING"}},
+                "required": [*schema.get("required", []), "summary"],
+            }
+            prompt = ("Include a public summary in plain English (one or two short sentences). "
+                      + task + " Omit secrets and personal identifiers.\n" + prompt)
+            entry["prompt_hash"] = compute_prompt_hash(redact_string(prompt))
+            payload = self.client.generate_structured(prompt, response_schema)
             if not isinstance(payload, dict):
                 raise ValueError()
             clean = {}
@@ -72,8 +91,24 @@ class Meter:
                 or not set(clean["tools"]) <= {name for b in BOOKS for name in b.tools}
             ):
                 raise ValueError()
+            summary = payload.get("summary")
+            if isinstance(summary, str) and summary.strip():
+                entry["summary"] = redact_string(summary.strip())[:600]
+            if schema is SCHEMA:
+                entry["candidates"] = [INDEX[k].title for k in clean["hypotheses"][:4]]
+                entry["checks"] = clean["tools"][:4]
+            else:
+                entry["recommendations"] = clean.get("recommended_checks", [])
+                entry["gaps"] = clean.get("missing_evidence", [])
             entry["status"] = "ok"
             return clean
+        except Exception as exc:
+            entry["error"] = (
+                ("HTTP " + str(exc.response.status_code))
+                if hasattr(exc, "response")
+                else type(exc).__name__
+            )
+            raise
         finally:
             entry.update(self.client.last_usage)
             entry["elapsed_ms"] = round((time.monotonic() - start) * 1000, 2)

@@ -116,11 +116,11 @@ class GeminiAdapter:
         http_client: httpx.Client | None = None,
     ) -> GeminiAdapter:
         """Create an adapter using `GEMINI_API_KEY` and `GEMINI_MODEL` from env."""
-        api_key = os.getenv("GEMINI_API_KEY", "").strip()
+        api_key = (os.getenv("GEMINI_API_KEY", "").strip() or os.getenv("GOOGLE_API_KEY", "").strip())
         model = os.getenv("GEMINI_MODEL", "").strip()
         if not api_key or not model:
             raise ValueError(
-                "Both GEMINI_API_KEY and GEMINI_MODEL must be set to initialize GeminiAdapter."
+                "GEMINI_MODEL and either GOOGLE_API_KEY or GEMINI_API_KEY must be set to initialize GeminiAdapter."
             )
         return cls(
             api_key=api_key,
