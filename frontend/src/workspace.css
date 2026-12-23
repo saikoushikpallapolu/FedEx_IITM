@@ -894,3 +894,11 @@ dialog.guide {width:min(540px,95vw);max-height:90vh}
 .guide li::marker {color:var(--purple)}
 .guide .guidehint {margin:16px 0;background:var(--lav);padding:12px;border-radius:10px}
 .guide .actions {flex-wrap:wrap}
+
+.chronology article {display:grid;grid-template-columns:100px 1fr auto;gap:12px;position:relative;padding:17px 0;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
+.chronology time {font-variant-numeric:tabular-nums;color:var(--purple);font-weight:650}
+.chronology article>div:first-of-type {border-left:3px solid #d4b9f7;padding-left:14px}
+.chronology article p {margin:3px 0}
+.replay {padding:12px 15px;margin:12px 0;background:var(--lav);border-radius:10px}
+.replay summary {cursor:pointer;font-weight:600;color:var(--purple)}
+@media(max-width:650px){.chronology article{grid-template-columns:1fr}.tabs{overflow-x:auto}}

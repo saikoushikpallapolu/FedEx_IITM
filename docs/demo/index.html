@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relay · Investigation walkthrough</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6fa;color:#201c32;font:17px/1.55 'Segoe UI',sans-serif}header,footer{display:flex;align-items:center;justify-content:space-between;gap:1em}header{padding:1.2rem 5%;background:#fff;border-bottom:1px solid #dddbe8}header b{font-size:1.4rem}a{color:#52249c;font-weight:600}main{display:grid;grid-template-columns:minmax(290px,30%) 1fr;align-items:center;gap:4%;margin:4vh 5%}h1{font-size:clamp(26px,3vw,53px);line-height:1.12;letter-spacing:-.04em;margin:1rem 0}p{color:#555268}small{font-weight:700;color:#5d2da3;letter-spacing:.06em}button{background:#502595;color:white;font:inherit;cursor:pointer;padding:10px 18px;border:0;border-radius:9px}button:disabled{background:#dedce9;color:#676278}img,video{width:100%;border-radius:12px;box-shadow:0 8px 40px #21163418}footer{margin-top:2rem}progress{width:100%;accent-color:#502595}nav{display:flex;gap:1em;flex-wrap:wrap}figure{margin:0}figcaption{font-size:.85em;text-align:center;color:#646073;margin-top:12px}dialog{width:92%;border:0;border-radius:14px}dialog::backdrop{background:#181330dd}dialog button{position:absolute;right:12px;top:12px}
+@media(max-width:850px){main{display:block}figure{margin:2rem 0}body{font-size:15px}header{flex-wrap:wrap}}
+</style>
+<header><b>Relay</b><nav><a href="Relay-demo.webm">Watch recording</a><a href="../benchmark.json">Benchmark results</a><a href="http://127.0.0.1:8080/">Open live demo</a></nav></header>
+<main><section><small id="step"></small><h1 id="title"></h1><p id="story"></p><progress id="bar" max="7"></progress><footer><button id="prev">Back</button><button id="next">Next →</button></footer></section>
+<figure><a id="zoom" href="#"><img id="screen" alt=""></a><figcaption>Recorded locally with synthetic data. Select the image to enlarge it.</figcaption></figure></main>
+<dialog><img id="large" alt=""><button onclick="this.parentElement.close()">Close</button></dialog>
+<script>
+const steps=[
+['monitor','When tracking goes quiet','A shipment may still be moving when its tracking page stops updating. Relay checks the scan pipeline before anyone concludes that the truck is late.'],
+['fault','Where did the updates stop?','In this simulated hub, 24 scans arrive each second. The provider accepts only nine. When the backlog crosses five simulated minutes, Relay captures the evidence and starts investigating.'],
+['diagnosis','A smaller quota explains the backlog','The provider limit fell from 48 to nine requests per second. Demand held steady, consumers saw HTTP 429 responses, and tracking lag followed. Each evidence ID opens its source.'],
+['timeline','Which event came first?','Relay orders observations by event time and shows collection delays. Overlapping clock intervals stay unresolved. A verified dependency path connects the provider to the tracking view.'],
+['withheld','Remove the key evidence','Hide quota history and rerun the investigation. Throttling is still observable, but the report keeps the cause open. A traffic surge could produce the same response.'],
+['sales','Try a different pipeline','A local sales aggregation queries a column that no longer exists. Relay opens the database in read-only mode, compares its schema with the contract and traces the failed refresh.'],
+['lineage','How far does the evidence go?','The same workflow follows the sales pipeline trace. The offline benchmark covers 24 case types in three variants each. Its results describe these fixtures only. External services still need validation in their own environments.']
+]
+let i=0
+const el=id=>document.getElementById(id)
+function show(n){i=Math.max(0,Math.min(steps.length-1,n));const [src,title,story]=steps[i];el('screen').src=el('large').src=src+'.png';el('screen').alt=el('large').alt=title;el('title').textContent=title;el('story').textContent=story;el('bar').value=i+1;el('step').textContent='LEVEL 1   /   '+(i+1)+' OF '+steps.length;el('prev').disabled=!i;el('next').textContent=i===6?'Restart':'Next →'}
+el('prev').onclick=()=>show(i-1);el('next').onclick=()=>show((i+1)%7);el('zoom').onclick=e=>{e.preventDefault();document.querySelector('dialog').showModal()};onkeydown=e=>{if(e.key==='ArrowRight')show(i+1);if(e.key==='ArrowLeft')show(i-1)};show(0)
+</script></html>

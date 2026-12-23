@@ -1,0 +1,10 @@
+.git
+.github
+.venv
+.relay
+.env*
+docs
+frontend/node_modules
+frontend/dist
+**/__pycache__
+*.db

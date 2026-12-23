@@ -1,0 +1,24 @@
+services:
+  relay:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - history:/app/.relay
+    environment:
+      - GOOGLE_API_KEY
+      - GEMINI_MODEL
+      - RELAY_REST_URL
+      - RELAY_REST_TOKEN
+      - RELAY_PG_DSN
+      - RELAY_LOKI_URL
+      - RELAY_PROM_URL
+      - RELAY_GITHUB_REPO
+      - RELAY_GITHUB_TOKEN
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/config')"]
+      interval: 20s
+      timeout: 3s
+      retries: 3
+volumes:
+  history:

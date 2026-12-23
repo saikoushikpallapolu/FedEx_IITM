@@ -4,6 +4,12 @@ Relay investigates slow tracking updates and distinguishes stale visibility data
 
 [Branch changes and live demo walkthrough](docs/RELAY_CHANGES.md)
 
+## Local review
+
+On Windows with Python 3.12 or 3.13 and Node 24, open PowerShell in this folder and run `./run.ps1`. Use `./run.ps1 -Refresh` after a frontend lock change. Alternatively use `docker compose up --build`. The dashboard binds to [localhost](http://127.0.0.1:8080). Keep the service local. Stop the process with Ctrl+C.
+
+[Walkthrough and connector setup](docs/REVIEW.md) · [Four-page design](docs/Relay_Level1_Design_Brief.pdf) · [Interactive presentation](docs/demo/index.html) · [Recording](docs/demo/Relay-demo.webm) · [Benchmark output](docs/benchmark.json)
+
 ## Start
 
 Use Python 3.13, Node 24 and npm on macOS or Linux. From the repository root run the following command. The first run needs package registry access.
@@ -30,7 +36,7 @@ Local mode makes no model calls. Gemini mode uses GOOGLE_API_KEY or GEMINI_API_K
 
 ## Person 2 workflow
 
-[Integration guide](docs/WORKFLOW.md) covers the graph, playbooks, connectors, model settings and limitations. The original design PDFs describe the target architecture. The old standalone proof server on port 8000 and legacy component fixtures are independent examples. The integrated app runs on port 8080.
+[Integration guide](docs/WORKFLOW.md) covers the graph, playbooks, connectors, model settings and limitations. The four-page brief describes the review build. The v2 architecture PDF records the original plan. The old standalone proof server on port 8000 and legacy component fixtures are independent examples. The integrated app runs on port 8080.
 
 ## Verification
 

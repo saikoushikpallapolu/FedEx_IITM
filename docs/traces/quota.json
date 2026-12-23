@@ -1,0 +1,1763 @@
+{
+  "id": "INC-239FCAAC55",
+  "created_at": "2026-12-23T15:22:04.637969+00:00",
+  "alert": {
+    "alert_id": "ALT-68709a9e",
+    "site": "MEM",
+    "run": "batch-d5fce600",
+    "observed_at": "2026-12-23T15:22:04Z",
+    "signal": "tracking_lag",
+    "threshold_min": 5,
+    "component": "tracking-view"
+  },
+  "manifest": {
+    "workflow": "relay-2.0",
+    "code_sha256": "f5e67eb52ed2f92ccc86d5b36fd4bb879101809447ea71114f522596bfb4a967",
+    "package_versions": {
+      "langgraph": "0.4.5",
+      "fastapi": "0.141.1",
+      "networkx": "3.5",
+      "pydantic": "2.11.7",
+      "httpx": "0.28.1",
+      "psycopg": "3.3.6"
+    },
+    "lock_sha256": "7246db593cdf8388d2a189767c99cee2f0e7d49c9c4e238381d002fcf797fd9f",
+    "prompt_source_sha256": "bc829c16445df9f525ca6629f6d48f80779f06afaeb069ee5ca6788d48df002d",
+    "snapshot_sha256": "823fdd84a7d14ddb71e1d040ea2dffebc722c9b540daacb10b998c61b4b73929",
+    "topology_sha256": "9c6577053f9085db289ffdbcafee073e1eb40a9ecf5f0a1a27c1a1deee93d7d7",
+    "config_sha256": "3a4947cea0759f5f97000f1921f04b07a4ae23adfab1aef66b6a176fb8573fdb",
+    "connector": "Bundle",
+    "max_calls": 20,
+    "seed": null,
+    "limits": {
+      "rounds": 5,
+      "concurrency": 4,
+      "deadline_s": 60.0,
+      "model_calls": 2
+    },
+    "tools_read_only": true,
+    "external_services": []
+  },
+  "timeline": [
+    {
+      "ids": [
+        "E03"
+      ],
+      "component": "lineage",
+      "role": "Topology",
+      "tool": "get_dependencies",
+      "at": "2026-12-23T15:00:04+00:00",
+      "captured_at": "2026-12-23T15:22:04+00:00",
+      "delay_ms": 1320000,
+      "uncertainty_ms": 0,
+      "overlaps": []
+    },
+    {
+      "ids": [
+        "E05"
+      ],
+      "component": "scan-feed",
+      "role": "Cause",
+      "tool": "get_quota_history",
+      "at": "2026-12-23T15:01:04+00:00",
+      "captured_at": "2026-12-23T15:22:04+00:00",
+      "delay_ms": 1260000,
+      "uncertainty_ms": 0,
+      "overlaps": []
+    },
+    {
+      "ids": [
+        "E06"
+      ],
+      "component": "scan-feed",
+      "role": "Observation",
+      "tool": "get_api_metrics",
+      "at": "2026-12-23T15:04:04+00:00",
+      "captured_at": "2026-12-23T15:22:04+00:00",
+      "delay_ms": 1080000,
+      "uncertainty_ms": 0,
+      "overlaps": []
+    },
+    {
+      "ids": [
+        "E08"
+      ],
+      "component": "scan-feed",
+      "role": "Observation",
+      "tool": "get_retry_history",
+      "at": "2026-12-23T15:05:04+00:00",
+      "captured_at": "2026-12-23T15:22:04+00:00",
+      "delay_ms": 1020000,
+      "uncertainty_ms": 0,
+      "overlaps": []
+    },
+    {
+      "ids": [
+        "E04"
+      ],
+      "component": "scan-ingest",
+      "role": "Symptom",
+      "tool": "get_recent_errors",
+      "at": "2026-12-23T15:06:04+00:00",
+      "captured_at": "2026-12-23T15:22:04+00:00",
+      "delay_ms": 960000,
+      "uncertainty_ms": 0,
+      "overlaps": [
+        "E07",
+        "E09"
+      ]
+    },
+    {
+      "ids": [
+        "E07"
+      ],
+      "component": "scan-ingest",
+      "role": "Observation",
+      "tool": "get_api_responses",
+      "at": "2026-12-23T15:06:04+00:00",
+      "captured_at": "2026-12-23T15:22:04+00:00",
+      "delay_ms": 960000,
+      "uncertainty_ms": 0,
+      "overlaps": [
+        "E04",
+        "E09"
+      ]
+    },
+    {
+      "ids": [
+        "E09"
+      ],
+      "component": "scan-feed",
+      "role": "Observation",
+      "tool": "get_peer_consumer_health",
+      "at": "2026-12-23T15:06:04+00:00",
+      "captured_at": "2026-12-23T15:22:04+00:00",
+      "delay_ms": 960000,
+      "uncertainty_ms": 0,
+      "overlaps": [
+        "E04",
+        "E07"
+      ]
+    },
+    {
+      "ids": [
+        "E01"
+      ],
+      "component": "tracking-view",
+      "role": "Impact",
+      "tool": "get_metrics",
+      "at": "2026-12-23T15:21:04+00:00",
+      "captured_at": "2026-12-23T15:22:04+00:00",
+      "delay_ms": 60000,
+      "uncertainty_ms": 0,
+      "overlaps": []
+    },
+    {
+      "ids": [
+        "E02"
+      ],
+      "component": "scan-monitor",
+      "role": "Control",
+      "tool": "compare_runs",
+      "at": "2026-12-23T15:22:04+00:00",
+      "captured_at": "2026-12-23T15:22:04+00:00",
+      "delay_ms": 0,
+      "uncertainty_ms": 0,
+      "overlaps": []
+    }
+  ],
+  "open_leads": [],
+  "audit": [
+    {
+      "tool": "get_metrics",
+      "operation": "read",
+      "status": "ok",
+      "evidence_id": "E01"
+    },
+    {
+      "tool": "compare_runs",
+      "operation": "read",
+      "status": "ok",
+      "evidence_id": "E02"
+    },
+    {
+      "tool": "get_dependencies",
+      "operation": "read",
+      "status": "ok",
+      "evidence_id": "E03"
+    },
+    {
+      "tool": "get_recent_errors",
+      "operation": "read",
+      "status": "ok",
+      "evidence_id": "E04"
+    },
+    {
+      "tool": "get_quota_history",
+      "operation": "read",
+      "status": "ok",
+      "evidence_id": "E05"
+    },
+    {
+      "tool": "get_api_metrics",
+      "operation": "read",
+      "status": "ok",
+      "evidence_id": "E06"
+    },
+    {
+      "tool": "get_api_responses",
+      "operation": "read",
+      "status": "ok",
+      "evidence_id": "E07"
+    },
+    {
+      "tool": "get_retry_history",
+      "operation": "read",
+      "status": "ok",
+      "evidence_id": "E08"
+    },
+    {
+      "tool": "get_peer_consumer_health",
+      "operation": "read",
+      "status": "ok",
+      "evidence_id": "E09"
+    }
+  ],
+  "triage": "incident",
+  "severity": "Critical",
+  "severity_basis": {
+    "component": "tracking-view",
+    "component_criticality": "high",
+    "downstream_dependencies": [
+      "customer-notifications",
+      "delivery-estimates"
+    ],
+    "downstream_count": 2,
+    "lag_min": 14,
+    "sla_target_min": 5,
+    "lag_ratio": 2.8,
+    "affected_updates": 1840,
+    "rule": "affected_updates >= 1000 or lag_min >= 3x SLA target",
+    "summary": "Critical: tracking-view lag 14 min vs 5 min SLA (1840 affected updates, 2 downstream dependencies)"
+  },
+  "status": "Supported",
+  "lag": 14,
+  "affected_updates": 1840,
+  "graph": {
+    "nodes": [
+      "customer-notifications",
+      "delivery-estimates",
+      "eta-transform",
+      "import-scheduler",
+      "publisher-identity",
+      "regional-queue",
+      "scan-contract",
+      "scan-feed",
+      "scan-ingest",
+      "scan-validation",
+      "tracking-view",
+      "worker-pool",
+      "worker-release"
+    ],
+    "edges": [
+      {
+        "source": "scan-feed",
+        "target": "scan-ingest",
+        "status": "confirmed",
+        "origin": "registry",
+        "last_verified_at": "2026-12-23T15:00:04+00:00",
+        "confidence": "observed",
+        "source_evidence_ids": [
+          "E03"
+        ]
+      },
+      {
+        "source": "import-scheduler",
+        "target": "scan-ingest",
+        "status": "confirmed",
+        "origin": "registry",
+        "last_verified_at": "2026-12-23T15:00:04+00:00",
+        "confidence": "observed",
+        "source_evidence_ids": [
+          "E03"
+        ]
+      },
+      {
+        "source": "scan-contract",
+        "target": "scan-ingest",
+        "status": "confirmed",
+        "origin": "registry",
+        "last_verified_at": "2026-12-23T15:00:04+00:00",
+        "confidence": "observed",
+        "source_evidence_ids": [
+          "E03"
+        ]
+      },
+      {
+        "source": "eta-transform",
+        "target": "scan-ingest",
+        "status": "confirmed",
+        "origin": "registry",
+        "last_verified_at": "2026-12-23T15:00:04+00:00",
+        "confidence": "observed",
+        "source_evidence_ids": [
+          "E03"
+        ]
+      },
+      {
+        "source": "regional-queue",
+        "target": "scan-ingest",
+        "status": "confirmed",
+        "origin": "registry",
+        "last_verified_at": "2026-12-23T15:00:04+00:00",
+        "confidence": "observed",
+        "source_evidence_ids": [
+          "E03"
+        ]
+      },
+      {
+        "source": "publisher-identity",
+        "target": "scan-ingest",
+        "status": "confirmed",
+        "origin": "registry",
+        "last_verified_at": "2026-12-23T15:00:04+00:00",
+        "confidence": "observed",
+        "source_evidence_ids": [
+          "E03"
+        ]
+      },
+      {
+        "source": "worker-pool",
+        "target": "scan-ingest",
+        "status": "confirmed",
+        "origin": "registry",
+        "last_verified_at": "2026-12-23T15:00:04+00:00",
+        "confidence": "observed",
+        "source_evidence_ids": [
+          "E03"
+        ]
+      },
+      {
+        "source": "scan-validation",
+        "target": "scan-ingest",
+        "status": "confirmed",
+        "origin": "registry",
+        "last_verified_at": "2026-12-23T15:00:04+00:00",
+        "confidence": "observed",
+        "source_evidence_ids": [
+          "E03"
+        ]
+      },
+      {
+        "source": "worker-release",
+        "target": "scan-ingest",
+        "status": "confirmed",
+        "origin": "registry",
+        "last_verified_at": "2026-12-23T15:00:04+00:00",
+        "confidence": "observed",
+        "source_evidence_ids": [
+          "E03"
+        ]
+      },
+      {
+        "source": "scan-ingest",
+        "target": "tracking-view",
+        "status": "confirmed",
+        "origin": "registry",
+        "last_verified_at": "2026-12-23T15:00:04+00:00",
+        "confidence": "observed",
+        "source_evidence_ids": [
+          "E03"
+        ]
+      },
+      {
+        "source": "tracking-view",
+        "target": "customer-notifications",
+        "status": "confirmed",
+        "origin": "registry",
+        "last_verified_at": "2026-12-23T15:00:04+00:00",
+        "confidence": "observed",
+        "source_evidence_ids": [
+          "E03"
+        ]
+      },
+      {
+        "source": "tracking-view",
+        "target": "delivery-estimates",
+        "status": "confirmed",
+        "origin": "registry",
+        "last_verified_at": "2026-12-23T15:00:04+00:00",
+        "confidence": "observed",
+        "source_evidence_ids": [
+          "E03"
+        ]
+      }
+    ]
+  },
+  "failure_domains": [
+    "API"
+  ],
+  "root_causes": [
+    "A lower API quota blocked scan updates"
+  ],
+  "unexplained": [],
+  "hypotheses": [
+    {
+      "key": "quota",
+      "title": "A lower API quota blocked scan updates",
+      "rival": "Demand surge or retry storm",
+      "state": "candidate",
+      "checks": {
+        "get_quota_history": "SUPPORTS",
+        "get_api_metrics": "SUPPORTS",
+        "get_api_responses": "SUPPORTS",
+        "get_retry_history": "SUPPORTS",
+        "get_peer_consumer_health": "SUPPORTS"
+      }
+    },
+    {
+      "key": "traffic",
+      "title": "A surge in requests exceeded the existing quota",
+      "rival": "Provider quota cut or retry storm",
+      "state": "contradicted",
+      "checks": {
+        "get_api_metrics": "CONTRADICTS",
+        "get_quota_history": "CONTRADICTS",
+        "get_api_responses": "SUPPORTS",
+        "get_retry_history": "SUPPORTS"
+      }
+    },
+    {
+      "key": "pipeline",
+      "title": "The scheduled scan import missed its start",
+      "rival": "Insufficient worker capacity",
+      "state": "contradicted",
+      "checks": {
+        "get_pipeline_history": "UNKNOWN",
+        "get_infrastructure": "UNKNOWN"
+      }
+    },
+    {
+      "key": "schema",
+      "title": "A required field was removed",
+      "rival": "Missing values in individual scans",
+      "state": "contradicted",
+      "checks": {
+        "get_schema_diff": "UNKNOWN",
+        "get_quality_checks": "UNKNOWN"
+      }
+    }
+  ],
+  "proofs": [
+    {
+      "key": "quota",
+      "title": "A lower API quota blocked scan updates",
+      "signal": "throttled",
+      "effect": "Requests were rate limited",
+      "domain": "API",
+      "rival": "Demand surge or retry storm",
+      "ordered_ids": [
+        "E05",
+        "E04",
+        "E01"
+      ],
+      "checks": {
+        "get_quota_history": "SUPPORTS",
+        "get_api_metrics": "SUPPORTS",
+        "get_api_responses": "SUPPORTS",
+        "get_retry_history": "SUPPORTS",
+        "get_peer_consumer_health": "SUPPORTS"
+      },
+      "report": {
+        "incident_id": "INC-239FCAAC55",
+        "failure_domain": "API",
+        "status": "supported",
+        "root_cause": "A lower API quota blocked scan updates",
+        "confidence": {
+          "status": "supported/moderate",
+          "score": null,
+          "explanation": "Mandatory proof gates pass and the cause is supported; noncritical evidence gaps remain."
+        },
+        "evidence": [
+          {
+            "id": "E05",
+            "role": "root_cause",
+            "state": "SUPPORTS"
+          },
+          {
+            "id": "E06",
+            "role": "root_cause",
+            "state": "SUPPORTS"
+          },
+          {
+            "id": "E07",
+            "role": "root_cause",
+            "state": "SUPPORTS"
+          },
+          {
+            "id": "E08",
+            "role": "root_cause",
+            "state": "SUPPORTS"
+          },
+          {
+            "id": "E09",
+            "role": "root_cause",
+            "state": "SUPPORTS"
+          },
+          {
+            "id": "E04",
+            "role": "root_cause",
+            "state": "SUPPORTS"
+          },
+          {
+            "id": "E01",
+            "role": "root_cause",
+            "state": "SUPPORTS"
+          },
+          {
+            "id": "E02",
+            "role": "root_cause",
+            "state": "SUPPORTS"
+          },
+          {
+            "id": "E03",
+            "role": "root_cause",
+            "state": "SUPPORTS"
+          }
+        ],
+        "causal_chain": [
+          "A lower API quota blocked scan updates",
+          "Requests were rate limited. Data freshness exceeded the target."
+        ],
+        "dependency_path": [
+          "scan-feed",
+          "scan-ingest",
+          "tracking-view"
+        ],
+        "proof_gates": {
+          "source_validity": "PASS",
+          "temporal_consistency": "PASS",
+          "causal_mechanism": "PASS",
+          "rival_explanations": "PASS",
+          "passed_gates": [
+            "SOURCE_VALIDITY",
+            "TEMPORAL_CONSISTENCY",
+            "CAUSAL_MECHANISM",
+            "RIVAL_EXPLANATIONS"
+          ],
+          "failed_gates": [],
+          "unresolved_questions": [],
+          "supporting_evidence_ids": [
+            "E05",
+            "E06",
+            "E07",
+            "E08",
+            "E09",
+            "E04",
+            "E01",
+            "E02",
+            "E03"
+          ],
+          "contradicting_evidence_ids": [],
+          "final_gate_status": "PASS"
+        },
+        "verification": {
+          "performed": true,
+          "method": "deterministic_offline_verification",
+          "status": "completed",
+          "supporting_evidence_ids": [],
+          "contradicting_evidence_ids": [],
+          "missing_evidence": [],
+          "unsupported_claims": [],
+          "rejected_rival_claims": [],
+          "temporal_inconsistencies": [],
+          "alternative_hypotheses": [],
+          "recommended_checks": [],
+          "warnings": []
+        },
+        "counterfactual": {
+          "status": "PERFORMED",
+          "method": "quota_retry_simulation",
+          "hypothesis_tested": "A lower API quota blocked scan updates",
+          "evidence_ids": [
+            "E05",
+            "E06",
+            "E07",
+            "E08",
+            "E09",
+            "E04",
+            "E01",
+            "E02",
+            "E03"
+          ],
+          "result": {
+            "reproduced_mechanism": true,
+            "synthetic_requests_per_min": 10000.0,
+            "synthetic_quota_per_min": 2000.0
+          },
+          "coverage": "synthetic_local_only",
+          "limitations": [
+            "This proves mechanism plausibility only, not that it occurred in the live incident."
+          ],
+          "live_corroboration_status": "unverified"
+        },
+        "rival_causes": [
+          "A surge in requests exceeded the existing quota"
+        ],
+        "missing_evidence": [],
+        "invalid_citations": [],
+        "warnings": [],
+        "writes_executed": 0,
+        "evidence_certificate": {
+          "certificate_id": "CERT-INC-239FCAAC55",
+          "incident_id": "INC-239FCAAC55",
+          "evidence_ids": [
+            "E05",
+            "E06",
+            "E07",
+            "E08",
+            "E09",
+            "E04",
+            "E01",
+            "E02",
+            "E03"
+          ],
+          "claims": [
+            {
+              "claim": "A lower API quota blocked scan updates",
+              "evidence_ids": [
+                "E05",
+                "E06",
+                "E07",
+                "E08",
+                "E09",
+                "E04",
+                "E01",
+                "E02",
+                "E03"
+              ]
+            }
+          ],
+          "issued_at": "2026-12-23T15:22:04.637969Z"
+        }
+      }
+    }
+  ],
+  "api_analysis": {
+    "hypotheses": [
+      {
+        "id": "H1",
+        "title": "Upstream provider quota reduction",
+        "mechanism": "Provider lowered the rate-limit/quota ceiling below steady request demand, causing HTTP 429 throttling.",
+        "category": "rate_limit_quota",
+        "component": "scan-ingest",
+        "is_open_alternative": false,
+        "predictions": [
+          {
+            "prediction_id": "H1_P1",
+            "description": "HTTP 429 throttling responses are observed in the incident window.",
+            "expected_signal": "429_observed",
+            "required_tools": [
+              "get_api_responses",
+              "get_api_metrics"
+            ],
+            "weakening_observation": "Covered API metrics and responses show zero HTTP 429s.",
+            "is_critical": true
+          },
+          {
+            "prediction_id": "H1_P2",
+            "description": "Provider quota history confirms the ceiling decreased before the 429 spike.",
+            "expected_signal": "quota_reduced",
+            "required_tools": [
+              "get_quota_history"
+            ],
+            "weakening_observation": "Quota history shows unchanged or increased ceiling.",
+            "is_critical": true
+          },
+          {
+            "prediction_id": "H1_P3",
+            "description": "Unchanged peer consumers sharing the upstream also observe HTTP 429.",
+            "expected_signal": "peer_shared_429",
+            "required_tools": [
+              "get_peer_consumer_health"
+            ],
+            "weakening_observation": "Comparable peer consumers on the same upstream remain healthy.",
+            "is_critical": false
+          }
+        ],
+        "required_tools": [
+          "get_api_responses",
+          "get_quota_history",
+          "get_peer_consumer_health",
+          "get_api_metrics"
+        ],
+        "status_note": null,
+        "required_reads": [
+          "get_quota_history"
+        ],
+        "resolved_ids": [
+          "E05"
+        ]
+      },
+      {
+        "id": "H2",
+        "title": "Outbound request rate increase from our service",
+        "mechanism": "Our application's inbound or outbound request volume increased past the unchanged provider quota.",
+        "category": "rate_limit_traffic",
+        "component": "scan-ingest",
+        "is_open_alternative": false,
+        "predictions": [
+          {
+            "prediction_id": "H2_P1",
+            "description": "Outbound request rate increased significantly above baseline.",
+            "expected_signal": "request_rate_increased",
+            "required_tools": [
+              "get_api_metrics",
+              "compare_runs"
+            ],
+            "weakening_observation": "Request rate remained flat relative to baseline.",
+            "is_critical": true
+          },
+          {
+            "prediction_id": "H2_P2",
+            "description": "Provider quota ceiling remained unchanged.",
+            "expected_signal": "quota_unchanged",
+            "required_tools": [
+              "get_quota_history"
+            ],
+            "weakening_observation": "Quota history shows a ceiling reduction.",
+            "is_critical": false
+          },
+          {
+            "prediction_id": "H2_P3",
+            "description": "Unchanged peer consumers do not experience the same local traffic spike.",
+            "expected_signal": "peer_healthy",
+            "required_tools": [
+              "get_peer_consumer_health"
+            ],
+            "weakening_observation": "Unchanged peer consumers also see HTTP 429 at normal traffic.",
+            "is_critical": false
+          }
+        ],
+        "required_tools": [
+          "get_api_metrics",
+          "get_quota_history",
+          "get_peer_consumer_health",
+          "compare_runs"
+        ],
+        "status_note": null,
+        "required_reads": [],
+        "resolved_ids": []
+      },
+      {
+        "id": "H3",
+        "title": "Retry amplification caused by client retry/backoff behavior",
+        "mechanism": "Aggressive retries or missing backoff multiplied outbound calls, inducing or worsening throttling/latency/timeouts.",
+        "category": "retry_amplification",
+        "component": "scan-ingest",
+        "is_open_alternative": false,
+        "predictions": [
+          {
+            "prediction_id": "H3_P1",
+            "description": "Retry ratio or amplification factor spiked sharply compared to baseline.",
+            "expected_signal": "retry_amplification_detected",
+            "required_tools": [
+              "get_retry_history"
+            ],
+            "weakening_observation": "Retry counts and backoff behavior stayed within baseline norms.",
+            "is_critical": true
+          },
+          {
+            "prediction_id": "H3_P2",
+            "description": "Effective outbound requests surged relative to original inbound calls.",
+            "expected_signal": "request_rate_increased",
+            "required_tools": [
+              "get_api_metrics",
+              "get_retry_history"
+            ],
+            "weakening_observation": "Outbound volume matched inbound calls with no amplification.",
+            "is_critical": false
+          }
+        ],
+        "required_tools": [
+          "get_retry_history",
+          "get_api_metrics",
+          "get_recent_changes"
+        ],
+        "status_note": null,
+        "required_reads": [],
+        "resolved_ids": []
+      },
+      {
+        "id": "H4",
+        "title": "Open alternative: unfamiliar or unmodeled cause",
+        "mechanism": "An unexpected or not-yet-classified mechanism (e.g., proxy middlebox bug, partial regional issue, silent throttling, or external change) explains the observations.",
+        "category": "open_alternative",
+        "component": "scan-ingest",
+        "is_open_alternative": true,
+        "predictions": [
+          {
+            "prediction_id": "H4_P1",
+            "description": "Unexplained observations remain after evaluating standard API failure mechanisms.",
+            "expected_signal": "unexplained_residual",
+            "required_tools": [
+              "get_recent_errors",
+              "compare_runs"
+            ],
+            "weakening_observation": "A standard mechanism is corroborated with zero material contradictions.",
+            "is_critical": false
+          }
+        ],
+        "required_tools": [
+          "get_recent_errors",
+          "get_recent_changes",
+          "compare_runs",
+          "get_dependencies"
+        ],
+        "status_note": null,
+        "required_reads": [],
+        "resolved_ids": []
+      }
+    ],
+    "prediction_results": [
+      {
+        "hypothesis_id": "H1",
+        "prediction_id": "H1_P1",
+        "evidence_ids": [
+          "E07",
+          "E06"
+        ],
+        "state": "SUPPORTS",
+        "explanation": "HTTP 429 throttling responses observed in covered evidence (does not by itself prove quota reduction).",
+        "is_contradiction": false,
+        "uncertainty_reason": null
+      },
+      {
+        "hypothesis_id": "H1",
+        "prediction_id": "H1_P2",
+        "evidence_ids": [
+          "E05"
+        ],
+        "state": "SUPPORTS",
+        "explanation": "Quota history confirms provider lowered the quota ceiling.",
+        "is_contradiction": false,
+        "uncertainty_reason": null
+      },
+      {
+        "hypothesis_id": "H1",
+        "prediction_id": "H1_P3",
+        "evidence_ids": [
+          "E09"
+        ],
+        "state": "NEUTRAL",
+        "explanation": "Peer consumer reports 'affected_error', which does not directly confirm shared HTTP 429.",
+        "is_contradiction": false,
+        "uncertainty_reason": null
+      },
+      {
+        "hypothesis_id": "H2",
+        "prediction_id": "H2_P1",
+        "evidence_ids": [
+          "E06",
+          "E02"
+        ],
+        "state": "CONTRADICTS",
+        "explanation": "Outbound request rate remained within baseline bounds.",
+        "is_contradiction": true,
+        "uncertainty_reason": null
+      },
+      {
+        "hypothesis_id": "H2",
+        "prediction_id": "H2_P2",
+        "evidence_ids": [
+          "E05"
+        ],
+        "state": "CONTRADICTS",
+        "explanation": "Quota history shows the quota ceiling decreased.",
+        "is_contradiction": true,
+        "uncertainty_reason": null
+      },
+      {
+        "hypothesis_id": "H2",
+        "prediction_id": "H2_P3",
+        "evidence_ids": [
+          "E09"
+        ],
+        "state": "CONTRADICTS",
+        "explanation": "Unchanged peer consumer is also affected (affected_error), contradicting a purely local fault.",
+        "is_contradiction": true,
+        "uncertainty_reason": null
+      },
+      {
+        "hypothesis_id": "H3",
+        "prediction_id": "H3_P1",
+        "evidence_ids": [
+          "E08"
+        ],
+        "state": "CONTRADICTS",
+        "explanation": "Retry counts and amplification ratios stayed within baseline bounds.",
+        "is_contradiction": true,
+        "uncertainty_reason": null
+      },
+      {
+        "hypothesis_id": "H3",
+        "prediction_id": "H3_P2",
+        "evidence_ids": [
+          "E06",
+          "E08"
+        ],
+        "state": "CONTRADICTS",
+        "explanation": "Outbound request rate remained within baseline bounds.",
+        "is_contradiction": true,
+        "uncertainty_reason": null
+      },
+      {
+        "hypothesis_id": "H4",
+        "prediction_id": "H4_P1",
+        "evidence_ids": [
+          "E04",
+          "E02"
+        ],
+        "state": "NEUTRAL",
+        "explanation": "At least one standard mechanism shows supporting observations, but open alternative remains tracked until central proof gate completes.",
+        "is_contradiction": false,
+        "uncertainty_reason": null
+      }
+    ],
+    "candidate_causal_edges": [
+      {
+        "source": "scan-feed",
+        "target": "scan-ingest",
+        "relation": "quota_reduced_caused_http_429",
+        "evidence_ids": [
+          "E05",
+          "E07"
+        ],
+        "temporal_order": "confirmed_precedes",
+        "dependency_status": "confirmed",
+        "corroborated": true,
+        "notes": "Quota history corroborates reduction; peer status evaluated separately."
+      }
+    ],
+    "warnings": []
+  },
+  "missing": [],
+  "warnings": [],
+  "stop_reason": "No additional discriminating checks",
+  "trace": [
+    {
+      "step": "Read 4 sources",
+      "detail": "Tracking service metrics, Independent scan monitor, Shipment data lineage, Processing errors",
+      "elapsed_ms": 15.0,
+      "evidence_ids": [
+        "E01",
+        "E02",
+        "E03",
+        "E04"
+      ]
+    },
+    {
+      "step": "Validate freshness alert",
+      "detail": "incident \u00b7 Critical \u00b7 lag 14 min \u00b7 independent check 13 min \u00b7 target 5 min",
+      "elapsed_ms": 15.0,
+      "evidence_ids": [
+        "E01",
+        "E02"
+      ]
+    },
+    {
+      "step": "Generate competing explanations",
+      "detail": "A lower API quota blocked scan updates \u00b7 A surge in requests exceeded the existing quota \u00b7 The scheduled scan import missed its start \u00b7 A required field was removed \u00b7 Other mechanism",
+      "elapsed_ms": 31.0,
+      "evidence_ids": []
+    },
+    {
+      "step": "Plan next checks",
+      "detail": "Ranked by alternatives separated, reliability and cost. Provider quota history, Request volume, API response codes, Retry behavior",
+      "elapsed_ms": 31.0,
+      "evidence_ids": []
+    },
+    {
+      "step": "Read 4 sources",
+      "detail": "Provider quota history, Request volume, API response codes, Retry behavior",
+      "elapsed_ms": 31.0,
+      "evidence_ids": [
+        "E05",
+        "E06",
+        "E07",
+        "E08"
+      ]
+    },
+    {
+      "step": "Reassess alternatives",
+      "detail": "quota \u00b7 untested, traffic \u00b7 contradicted, pipeline \u00b7 contradicted, schema \u00b7 contradicted",
+      "elapsed_ms": 31.0,
+      "evidence_ids": []
+    },
+    {
+      "step": "Plan next checks",
+      "detail": "Ranked by alternatives separated, reliability and cost. Other consumers",
+      "elapsed_ms": 31.0,
+      "evidence_ids": []
+    },
+    {
+      "step": "Read 1 sources",
+      "detail": "Other consumers",
+      "elapsed_ms": 31.0,
+      "evidence_ids": [
+        "E09"
+      ]
+    },
+    {
+      "step": "Reassess alternatives",
+      "detail": "quota \u00b7 candidate, traffic \u00b7 contradicted, pipeline \u00b7 contradicted, schema \u00b7 contradicted",
+      "elapsed_ms": 31.0,
+      "evidence_ids": []
+    },
+    {
+      "step": "Check API mechanisms",
+      "detail": "9 predictions checked against the same observations.",
+      "elapsed_ms": 46.0,
+      "evidence_ids": []
+    },
+    {
+      "step": "Verify quota",
+      "detail": "supported/moderate \u00b7 Mandatory proof gates pass and the cause is supported; noncritical evidence gaps remain.",
+      "elapsed_ms": 62.0,
+      "evidence_ids": [
+        "E05",
+        "E04",
+        "E01"
+      ]
+    },
+    {
+      "step": "Publish diagnosis",
+      "detail": "Supported \u00b7 No additional discriminating checks",
+      "elapsed_ms": 62.0,
+      "evidence_ids": []
+    }
+  ],
+  "tools": [
+    {
+      "tool": "get_metrics",
+      "label": "Tracking service metrics",
+      "round": 1,
+      "score": null,
+      "evidence_id": "E01",
+      "status": "ok",
+      "ms": 0.0
+    },
+    {
+      "tool": "compare_runs",
+      "label": "Independent scan monitor",
+      "round": 1,
+      "score": null,
+      "evidence_id": "E02",
+      "status": "ok",
+      "ms": 0.0
+    },
+    {
+      "tool": "get_dependencies",
+      "label": "Shipment data lineage",
+      "round": 1,
+      "score": null,
+      "evidence_id": "E03",
+      "status": "ok",
+      "ms": 0.0
+    },
+    {
+      "tool": "get_recent_errors",
+      "label": "Processing errors",
+      "round": 1,
+      "score": null,
+      "evidence_id": "E04",
+      "status": "ok",
+      "ms": 0.0
+    },
+    {
+      "tool": "get_quota_history",
+      "label": "Provider quota history",
+      "round": 2,
+      "score": 1.667,
+      "evidence_id": "E05",
+      "status": "ok",
+      "ms": 0.0
+    },
+    {
+      "tool": "get_api_metrics",
+      "label": "Request volume",
+      "round": 2,
+      "score": 1.667,
+      "evidence_id": "E06",
+      "status": "ok",
+      "ms": 0.0
+    },
+    {
+      "tool": "get_api_responses",
+      "label": "API response codes",
+      "round": 2,
+      "score": 1.667,
+      "evidence_id": "E07",
+      "status": "ok",
+      "ms": 0.0
+    },
+    {
+      "tool": "get_retry_history",
+      "label": "Retry behavior",
+      "round": 2,
+      "score": 1.667,
+      "evidence_id": "E08",
+      "status": "ok",
+      "ms": 0.0
+    },
+    {
+      "tool": "get_peer_consumer_health",
+      "label": "Other consumers",
+      "round": 3,
+      "score": 1.667,
+      "evidence_id": "E09",
+      "status": "ok",
+      "ms": 0.0
+    }
+  ],
+  "plan": {
+    "hypotheses": [],
+    "tools": []
+  },
+  "evidence": [
+    {
+      "id": "E03",
+      "source_ref": "get_dependencies/b6f1ae8694a7",
+      "component": "lineage",
+      "run": "batch-d5fce600",
+      "time_window": {
+        "start": "2026-12-23T14:52:04+00:00",
+        "end": "2026-12-23T15:22:04+00:00"
+      },
+      "event_time": "2026-12-23T15:00:04Z",
+      "captured_at": "2026-12-23T15:22:04Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "redacted_value": {
+        "nodes": [
+          "customer-notifications",
+          "delivery-estimates",
+          "eta-transform",
+          "import-scheduler",
+          "publisher-identity",
+          "regional-queue",
+          "scan-contract",
+          "scan-feed",
+          "scan-ingest",
+          "scan-validation",
+          "tracking-view",
+          "worker-pool",
+          "worker-release"
+        ],
+        "edges": [
+          {
+            "source": "scan-feed",
+            "target": "scan-ingest",
+            "status": "confirmed",
+            "origin": "registry",
+            "last_verified_at": "2026-12-23T15:00:04+00:00",
+            "confidence": "observed",
+            "source_evidence_ids": [
+              "E03"
+            ]
+          },
+          {
+            "source": "import-scheduler",
+            "target": "scan-ingest",
+            "status": "confirmed",
+            "origin": "registry",
+            "last_verified_at": "2026-12-23T15:00:04+00:00",
+            "confidence": "observed",
+            "source_evidence_ids": [
+              "E03"
+            ]
+          },
+          {
+            "source": "scan-contract",
+            "target": "scan-ingest",
+            "status": "confirmed",
+            "origin": "registry",
+            "last_verified_at": "2026-12-23T15:00:04+00:00",
+            "confidence": "observed",
+            "source_evidence_ids": [
+              "E03"
+            ]
+          },
+          {
+            "source": "eta-transform",
+            "target": "scan-ingest",
+            "status": "confirmed",
+            "origin": "registry",
+            "last_verified_at": "2026-12-23T15:00:04+00:00",
+            "confidence": "observed",
+            "source_evidence_ids": [
+              "E03"
+            ]
+          },
+          {
+            "source": "regional-queue",
+            "target": "scan-ingest",
+            "status": "confirmed",
+            "origin": "registry",
+            "last_verified_at": "2026-12-23T15:00:04+00:00",
+            "confidence": "observed",
+            "source_evidence_ids": [
+              "E03"
+            ]
+          },
+          {
+            "source": "publisher-identity",
+            "target": "scan-ingest",
+            "status": "confirmed",
+            "origin": "registry",
+            "last_verified_at": "2026-12-23T15:00:04+00:00",
+            "confidence": "observed",
+            "source_evidence_ids": [
+              "E03"
+            ]
+          },
+          {
+            "source": "worker-pool",
+            "target": "scan-ingest",
+            "status": "confirmed",
+            "origin": "registry",
+            "last_verified_at": "2026-12-23T15:00:04+00:00",
+            "confidence": "observed",
+            "source_evidence_ids": [
+              "E03"
+            ]
+          },
+          {
+            "source": "scan-validation",
+            "target": "scan-ingest",
+            "status": "confirmed",
+            "origin": "registry",
+            "last_verified_at": "2026-12-23T15:00:04+00:00",
+            "confidence": "observed",
+            "source_evidence_ids": [
+              "E03"
+            ]
+          },
+          {
+            "source": "worker-release",
+            "target": "scan-ingest",
+            "status": "confirmed",
+            "origin": "registry",
+            "last_verified_at": "2026-12-23T15:00:04+00:00",
+            "confidence": "observed",
+            "source_evidence_ids": [
+              "E03"
+            ]
+          },
+          {
+            "source": "scan-ingest",
+            "target": "tracking-view",
+            "status": "confirmed",
+            "origin": "registry",
+            "last_verified_at": "2026-12-23T15:00:04+00:00",
+            "confidence": "observed",
+            "source_evidence_ids": [
+              "E03"
+            ]
+          },
+          {
+            "source": "tracking-view",
+            "target": "customer-notifications",
+            "status": "confirmed",
+            "origin": "registry",
+            "last_verified_at": "2026-12-23T15:00:04+00:00",
+            "confidence": "observed",
+            "source_evidence_ids": [
+              "E03"
+            ]
+          },
+          {
+            "source": "tracking-view",
+            "target": "delivery-estimates",
+            "status": "confirmed",
+            "origin": "registry",
+            "last_verified_at": "2026-12-23T15:00:04+00:00",
+            "confidence": "observed",
+            "source_evidence_ids": [
+              "E03"
+            ]
+          }
+        ]
+      },
+      "provenance": {
+        "site": "MEM",
+        "clock_uncertainty_ms": 0,
+        "source_id": "b6f1ae8694a7",
+        "tool_name": "get_dependencies",
+        "original_event_time": "2026-12-23T15:00:04+00:00",
+        "original_captured_at": "2026-12-23T15:22:04+00:00",
+        "untrusted_content": true,
+        "incident_id": "INC-239FCAAC55"
+      },
+      "label": "Shipment data lineage"
+    },
+    {
+      "id": "E05",
+      "source_ref": "get_quota_history/e29eae0326e3",
+      "component": "scan-feed",
+      "run": "batch-d5fce600",
+      "time_window": {
+        "start": "2026-12-23T14:52:04+00:00",
+        "end": "2026-12-23T15:22:04+00:00"
+      },
+      "event_time": "2026-12-23T15:01:04Z",
+      "captured_at": "2026-12-23T15:22:04Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "redacted_value": {
+        "previous_quota": 10000,
+        "current_quota": 2000,
+        "quota_reduced": true
+      },
+      "provenance": {
+        "site": "MEM",
+        "clock_uncertainty_ms": 0,
+        "source_id": "e29eae0326e3",
+        "tool_name": "get_quota_history",
+        "original_event_time": "2026-12-23T15:01:04+00:00",
+        "original_captured_at": "2026-12-23T15:22:04+00:00",
+        "untrusted_content": true,
+        "incident_id": "INC-239FCAAC55"
+      },
+      "label": "Provider quota history"
+    },
+    {
+      "id": "E06",
+      "source_ref": "get_api_metrics/88661ed5a11e",
+      "component": "scan-feed",
+      "run": "batch-d5fce600",
+      "time_window": {
+        "start": "2026-12-23T14:52:04+00:00",
+        "end": "2026-12-23T15:22:04+00:00"
+      },
+      "event_time": "2026-12-23T15:04:04Z",
+      "captured_at": "2026-12-23T15:22:04Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "redacted_value": {
+        "request_rate": 10000,
+        "baseline_request_rate": 10000,
+        "status_counts": {
+          "200": 2000,
+          "429": 8000,
+          "503": 0,
+          "401": 0
+        }
+      },
+      "provenance": {
+        "site": "MEM",
+        "clock_uncertainty_ms": 0,
+        "source_id": "88661ed5a11e",
+        "tool_name": "get_api_metrics",
+        "original_event_time": "2026-12-23T15:04:04+00:00",
+        "original_captured_at": "2026-12-23T15:22:04+00:00",
+        "untrusted_content": true,
+        "incident_id": "INC-239FCAAC55"
+      },
+      "label": "Request volume"
+    },
+    {
+      "id": "E08",
+      "source_ref": "get_retry_history/3d32405f110d",
+      "component": "scan-feed",
+      "run": "batch-d5fce600",
+      "time_window": {
+        "start": "2026-12-23T14:52:04+00:00",
+        "end": "2026-12-23T15:22:04+00:00"
+      },
+      "event_time": "2026-12-23T15:05:04Z",
+      "captured_at": "2026-12-23T15:22:04Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "redacted_value": {
+        "retry_amplification_ratio": 1.0,
+        "retry_storm": false
+      },
+      "provenance": {
+        "site": "MEM",
+        "clock_uncertainty_ms": 0,
+        "source_id": "3d32405f110d",
+        "tool_name": "get_retry_history",
+        "original_event_time": "2026-12-23T15:05:04+00:00",
+        "original_captured_at": "2026-12-23T15:22:04+00:00",
+        "untrusted_content": true,
+        "incident_id": "INC-239FCAAC55"
+      },
+      "label": "Retry behavior"
+    },
+    {
+      "id": "E04",
+      "source_ref": "get_recent_errors/8ba9d9758f38",
+      "component": "scan-ingest",
+      "run": "batch-d5fce600",
+      "time_window": {
+        "start": "2026-12-23T14:52:04+00:00",
+        "end": "2026-12-23T15:22:04+00:00"
+      },
+      "event_time": "2026-12-23T15:06:04Z",
+      "captured_at": "2026-12-23T15:22:04Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "redacted_value": {
+        "crashes": 0,
+        "rejected_auth": 0,
+        "cloud_timeouts": 0,
+        "service_errors": 0,
+        "evictions": 0,
+        "throttled": 8000,
+        "missing_fields": 0,
+        "invalid_records": 0,
+        "stalled_runs": 0,
+        "query_errors": 0
+      },
+      "provenance": {
+        "site": "MEM",
+        "clock_uncertainty_ms": 0,
+        "source_id": "8ba9d9758f38",
+        "tool_name": "get_recent_errors",
+        "original_event_time": "2026-12-23T15:06:04+00:00",
+        "original_captured_at": "2026-12-23T15:22:04+00:00",
+        "untrusted_content": true,
+        "incident_id": "INC-239FCAAC55"
+      },
+      "label": "Processing errors"
+    },
+    {
+      "id": "E07",
+      "source_ref": "get_api_responses/9b84b6cc6790",
+      "component": "scan-ingest",
+      "run": "batch-d5fce600",
+      "time_window": {
+        "start": "2026-12-23T14:52:04+00:00",
+        "end": "2026-12-23T15:22:04+00:00"
+      },
+      "event_time": "2026-12-23T15:06:04Z",
+      "captured_at": "2026-12-23T15:22:04Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "redacted_value": {
+        "samples": [
+          {
+            "status_code": 429
+          }
+        ]
+      },
+      "provenance": {
+        "site": "MEM",
+        "clock_uncertainty_ms": 0,
+        "source_id": "9b84b6cc6790",
+        "tool_name": "get_api_responses",
+        "original_event_time": "2026-12-23T15:06:04+00:00",
+        "original_captured_at": "2026-12-23T15:22:04+00:00",
+        "untrusted_content": true,
+        "incident_id": "INC-239FCAAC55"
+      },
+      "label": "API response codes"
+    },
+    {
+      "id": "E09",
+      "source_ref": "get_peer_consumer_health/2d52edf542ec",
+      "component": "scan-feed",
+      "run": "batch-d5fce600",
+      "time_window": {
+        "start": "2026-12-23T14:52:04+00:00",
+        "end": "2026-12-23T15:22:04+00:00"
+      },
+      "event_time": "2026-12-23T15:06:04Z",
+      "captured_at": "2026-12-23T15:22:04Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "redacted_value": {
+        "affected_peers": 2
+      },
+      "provenance": {
+        "site": "MEM",
+        "clock_uncertainty_ms": 0,
+        "source_id": "2d52edf542ec",
+        "tool_name": "get_peer_consumer_health",
+        "original_event_time": "2026-12-23T15:06:04+00:00",
+        "original_captured_at": "2026-12-23T15:22:04+00:00",
+        "untrusted_content": true,
+        "incident_id": "INC-239FCAAC55"
+      },
+      "label": "Other consumers"
+    },
+    {
+      "id": "E01",
+      "source_ref": "get_metrics/7eb8859593c4",
+      "component": "tracking-view",
+      "run": "batch-d5fce600",
+      "time_window": {
+        "start": "2026-12-23T14:52:04+00:00",
+        "end": "2026-12-23T15:22:04+00:00"
+      },
+      "event_time": "2026-12-23T15:21:04Z",
+      "captured_at": "2026-12-23T15:22:04Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "redacted_value": {
+        "lag_min": 14,
+        "affected_updates": 1840,
+        "throughput": 2000,
+        "baseline": 10000
+      },
+      "provenance": {
+        "site": "MEM",
+        "clock_uncertainty_ms": 0,
+        "source_id": "7eb8859593c4",
+        "tool_name": "get_metrics",
+        "original_event_time": "2026-12-23T15:21:04+00:00",
+        "original_captured_at": "2026-12-23T15:22:04+00:00",
+        "untrusted_content": true,
+        "incident_id": "INC-239FCAAC55"
+      },
+      "label": "Tracking service metrics"
+    },
+    {
+      "id": "E02",
+      "source_ref": "compare_runs/057183112e08",
+      "component": "scan-monitor",
+      "run": "batch-d5fce600",
+      "time_window": {
+        "start": "2026-12-23T14:52:04+00:00",
+        "end": "2026-12-23T15:22:04+00:00"
+      },
+      "event_time": "2026-12-23T15:22:04Z",
+      "captured_at": "2026-12-23T15:22:04Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "redacted_value": {
+        "prior_lag_min": 1,
+        "independent_lag_min": 13,
+        "completed_scans": 10000
+      },
+      "provenance": {
+        "site": "MEM",
+        "clock_uncertainty_ms": 0,
+        "source_id": "057183112e08",
+        "tool_name": "compare_runs",
+        "original_event_time": "2026-12-23T15:22:04+00:00",
+        "original_captured_at": "2026-12-23T15:22:04+00:00",
+        "untrusted_content": true,
+        "incident_id": "INC-239FCAAC55"
+      },
+      "label": "Independent scan monitor"
+    }
+  ],
+  "usage": {
+    "rounds": 3,
+    "elapsed_ms": 234.0,
+    "tool_calls": 9,
+    "max_calls": 20,
+    "model_calls": 0,
+    "models": [],
+    "mode": "Offline",
+    "tokens": 0,
+    "retries": 0,
+    "timeouts": 0
+  },
+  "execution": [
+    {
+      "node": "observe",
+      "start_ms": 15.0,
+      "status": "done",
+      "ms": 0.0,
+      "steps": [
+        {
+          "step": "Read 4 sources",
+          "detail": "Tracking service metrics, Independent scan monitor, Shipment data lineage, Processing errors",
+          "elapsed_ms": 15.0,
+          "evidence_ids": [
+            "E01",
+            "E02",
+            "E03",
+            "E04"
+          ]
+        }
+      ],
+      "models": []
+    },
+    {
+      "node": "classify",
+      "start_ms": 15.0,
+      "status": "done",
+      "ms": 0.0,
+      "steps": [
+        {
+          "step": "Validate freshness alert",
+          "detail": "incident \u00b7 Critical \u00b7 lag 14 min \u00b7 independent check 13 min \u00b7 target 5 min",
+          "elapsed_ms": 15.0,
+          "evidence_ids": [
+            "E01",
+            "E02"
+          ]
+        }
+      ],
+      "models": []
+    },
+    {
+      "node": "hypothesize",
+      "start_ms": 31.0,
+      "status": "done",
+      "ms": 0.0,
+      "steps": [
+        {
+          "step": "Generate competing explanations",
+          "detail": "A lower API quota blocked scan updates \u00b7 A surge in requests exceeded the existing quota \u00b7 The scheduled scan import missed its start \u00b7 A required field was removed \u00b7 Other mechanism",
+          "elapsed_ms": 31.0,
+          "evidence_ids": []
+        }
+      ],
+      "models": []
+    },
+    {
+      "node": "plan",
+      "start_ms": 31.0,
+      "status": "done",
+      "ms": 0.0,
+      "steps": [
+        {
+          "step": "Plan next checks",
+          "detail": "Ranked by alternatives separated, reliability and cost. Provider quota history, Request volume, API response codes, Retry behavior",
+          "elapsed_ms": 31.0,
+          "evidence_ids": []
+        }
+      ],
+      "models": []
+    },
+    {
+      "node": "collect",
+      "start_ms": 31.0,
+      "status": "done",
+      "ms": 0.0,
+      "steps": [
+        {
+          "step": "Read 4 sources",
+          "detail": "Provider quota history, Request volume, API response codes, Retry behavior",
+          "elapsed_ms": 31.0,
+          "evidence_ids": [
+            "E05",
+            "E06",
+            "E07",
+            "E08"
+          ]
+        }
+      ],
+      "models": []
+    },
+    {
+      "node": "plan",
+      "start_ms": 31.0,
+      "status": "done",
+      "ms": 0.0,
+      "steps": [
+        {
+          "step": "Reassess alternatives",
+          "detail": "quota \u00b7 untested, traffic \u00b7 contradicted, pipeline \u00b7 contradicted, schema \u00b7 contradicted",
+          "elapsed_ms": 31.0,
+          "evidence_ids": []
+        },
+        {
+          "step": "Plan next checks",
+          "detail": "Ranked by alternatives separated, reliability and cost. Other consumers",
+          "elapsed_ms": 31.0,
+          "evidence_ids": []
+        }
+      ],
+      "models": []
+    },
+    {
+      "node": "collect",
+      "start_ms": 31.0,
+      "status": "done",
+      "ms": 0.0,
+      "steps": [
+        {
+          "step": "Read 1 sources",
+          "detail": "Other consumers",
+          "elapsed_ms": 31.0,
+          "evidence_ids": [
+            "E09"
+          ]
+        }
+      ],
+      "models": []
+    },
+    {
+      "node": "plan",
+      "start_ms": 31.0,
+      "status": "done",
+      "ms": 0.0,
+      "steps": [
+        {
+          "step": "Reassess alternatives",
+          "detail": "quota \u00b7 candidate, traffic \u00b7 contradicted, pipeline \u00b7 contradicted, schema \u00b7 contradicted",
+          "elapsed_ms": 31.0,
+          "evidence_ids": []
+        }
+      ],
+      "models": [],
+      "decision": "No additional discriminating checks"
+    },
+    {
+      "node": "verify",
+      "start_ms": 46.0,
+      "status": "done",
+      "ms": 16.0,
+      "steps": [
+        {
+          "step": "Check API mechanisms",
+          "detail": "9 predictions checked against the same observations.",
+          "elapsed_ms": 46.0,
+          "evidence_ids": []
+        },
+        {
+          "step": "Verify quota",
+          "detail": "supported/moderate \u00b7 Mandatory proof gates pass and the cause is supported; noncritical evidence gaps remain.",
+          "elapsed_ms": 62.0,
+          "evidence_ids": [
+            "E05",
+            "E04",
+            "E01"
+          ]
+        }
+      ],
+      "models": []
+    },
+    {
+      "node": "report",
+      "start_ms": 62.0,
+      "status": "done",
+      "ms": 172.0,
+      "steps": [
+        {
+          "step": "Publish diagnosis",
+          "detail": "Supported \u00b7 No additional discriminating checks",
+          "elapsed_ms": 62.0,
+          "evidence_ids": []
+        }
+      ],
+      "models": []
+    }
+  ],
+  "source": "Simulation"
+}

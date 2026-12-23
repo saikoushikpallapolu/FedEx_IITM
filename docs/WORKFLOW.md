@@ -41,7 +41,7 @@ The first request shortlists competing mechanisms and recommends registered tool
 
 ## Person 3 · evidence handoff
 
-The graph reuses the API specialist through evaluate_collected_evidence and resolves required tool names after retrieval. It supplies run_proof_engine with scoped evidence, typed per-hypothesis observations, a directed dependency graph, event order and outstanding checks. Confidence, gates, graph traversal and independent review stay in the shared proof engine. Each mechanism gets its own report. Only supported causes appear in root_causes. The new path disables replay and conservatively caps simulated support at moderate. Legacy keyword-only direct calls without typed observations retain separate behavior. Run regression tests through the integrated entry point.
+The graph reuses the API specialist through evaluate_collected_evidence and resolves required tool names after retrieval. It supplies run_proof_engine with scoped evidence, typed per-hypothesis observations, a directed dependency graph, event order and outstanding checks. Confidence, gates, graph traversal and independent review stay in the shared proof engine. Each mechanism gets its own report. Only supported causes appear in root_causes. The integrated path runs isolated quota, schema, SQL and duplicate checks when eligible. Simulated support is capped at moderate. See [the review guide](REVIEW.md) for read adapters, the timeline and test coverage. Legacy keyword-only direct calls without typed observations retain separate behavior. Run regression tests through the integrated entry point.
 
 ## Person 4 · routes
 

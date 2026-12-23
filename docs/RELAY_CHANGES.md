@@ -37,7 +37,7 @@ An earlier run treated a rejected traffic-surge explanation as an objection to a
 
 ## Limits and integration
 
-The simulator runs in one local server process. The live queue resets on restart and saved reports stay in the ignored local database. The graph records real node visits, with the browser polling for updates. Very fast nodes can finish between polls. No action is sent to FedEx. Real service integration requires read-only connectors and normalized telemetry. Unrecognized mechanisms may remain inconclusive. Counterfactual execution is disabled in the integrated workflow.
+The simulator runs in one local server process. The live queue resets on restart and saved reports stay in the ignored local database. The graph records real node visits, with the browser polling for updates. Very fast nodes can finish between polls. No action is sent to FedEx. Real service integration requires read-only connectors and normalized telemetry. Unrecognized mechanisms may remain inconclusive. The review build runs bounded local counterfactual checks for eligible cases. See [review guide](REVIEW.md).
 
 See the [integration guide](WORKFLOW.md), [sample bundle](example_bundle.json) and [example report](example_report.json) for contracts and setup.
 

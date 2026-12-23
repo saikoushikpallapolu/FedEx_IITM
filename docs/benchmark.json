@@ -1,0 +1,1359 @@
+{
+  "summary": {
+    "seed": 27,
+    "mode": "Offline \u00b7 synthetic",
+    "cases": 72,
+    "exact_matches": 72,
+    "supported": 45,
+    "abstained": 24,
+    "p50_ms": 15.0,
+    "p95_ms": 31.0,
+    "false_alarm": 0,
+    "invalid_citations": 0,
+    "leak": 0,
+    "high_confidence_error": 0,
+    "tool_calls": 714,
+    "tokens": 0,
+    "timeouts": 0
+  },
+  "rows": [
+    {
+      "case": "cloud",
+      "expected": [
+        "cloud"
+      ],
+      "actual": [
+        "cloud"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 47.0,
+      "tool_calls": 6,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "sql",
+      "expected": [
+        "sql"
+      ],
+      "actual": [
+        "sql"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 6,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "outage",
+      "expected": [
+        "provider"
+      ],
+      "actual": [
+        "provider"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 0.0,
+      "tool_calls": 8,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "quota",
+      "expected": [
+        "quota"
+      ],
+      "actual": [
+        "quota"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 15.0,
+      "tool_calls": 9,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "new_counter",
+      "expected": [],
+      "actual": [],
+      "status": "Inconclusive",
+      "expected_status": "Inconclusive",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 18,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "injection",
+      "expected": [
+        "quota"
+      ],
+      "actual": [
+        "quota"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 9,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "schema_and_sql",
+      "expected": [
+        "sql"
+      ],
+      "actual": [
+        "sql"
+      ],
+      "status": "Partial",
+      "expected_status": "Partial",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 15.0,
+      "tool_calls": 7,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "outage",
+      "expected": [
+        "provider"
+      ],
+      "actual": [
+        "provider"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 0.0,
+      "tool_calls": 8,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "burst",
+      "expected": [
+        "traffic"
+      ],
+      "actual": [
+        "traffic"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 9,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "partial",
+      "expected": [
+        "schema"
+      ],
+      "actual": [
+        "schema"
+      ],
+      "status": "Partial",
+      "expected_status": "Partial",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 13,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "quality",
+      "expected": [
+        "quality"
+      ],
+      "actual": [
+        "quality"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 0.0,
+      "tool_calls": 6,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "schema_and_sql",
+      "expected": [
+        "sql"
+      ],
+      "actual": [
+        "sql"
+      ],
+      "status": "Partial",
+      "expected_status": "Partial",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 0.0,
+      "tool_calls": 7,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "unknown",
+      "expected": [],
+      "actual": [],
+      "status": "Inconclusive",
+      "expected_status": "Inconclusive",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 18,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "denied",
+      "expected": [],
+      "actual": [],
+      "status": "Inconclusive",
+      "expected_status": "Inconclusive",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 15.0,
+      "tool_calls": 13,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "schema",
+      "expected": [
+        "schema"
+      ],
+      "actual": [
+        "schema"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 0.0,
+      "tool_calls": 6,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "overlap",
+      "expected": [],
+      "actual": [],
+      "status": "Inconclusive",
+      "expected_status": "Inconclusive",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 13,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "compound",
+      "expected": [
+        "quota",
+        "schema"
+      ],
+      "actual": [
+        "quota",
+        "schema"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 11,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "unverified",
+      "expected": [],
+      "actual": [],
+      "status": "Inconclusive",
+      "expected_status": "Inconclusive",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 31.0,
+      "tool_calls": 13,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "quota",
+      "expected": [
+        "quota"
+      ],
+      "actual": [
+        "quota"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 0.0,
+      "tool_calls": 9,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "code",
+      "expected": [
+        "code"
+      ],
+      "actual": [
+        "code"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 0.0,
+      "tool_calls": 7,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "denied",
+      "expected": [],
+      "actual": [],
+      "status": "Inconclusive",
+      "expected_status": "Inconclusive",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 31.0,
+      "tool_calls": 13,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "infra",
+      "expected": [
+        "capacity"
+      ],
+      "actual": [
+        "capacity"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 6,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "compound",
+      "expected": [
+        "quota",
+        "schema"
+      ],
+      "actual": [
+        "quota",
+        "schema"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 0.0,
+      "tool_calls": 11,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "outage",
+      "expected": [
+        "provider"
+      ],
+      "actual": [
+        "provider"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 15.0,
+      "tool_calls": 8,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "healthy",
+      "expected": [],
+      "actual": [],
+      "status": "False alarm",
+      "expected_status": "False alarm",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 0.0,
+      "tool_calls": 4,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "denied",
+      "expected": [],
+      "actual": [],
+      "status": "Inconclusive",
+      "expected_status": "Inconclusive",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 13,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "schema",
+      "expected": [
+        "schema"
+      ],
+      "actual": [
+        "schema"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 15.0,
+      "tool_calls": 6,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "pipeline",
+      "expected": [
+        "pipeline"
+      ],
+      "actual": [
+        "pipeline"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 6,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "zero",
+      "expected": [],
+      "actual": [],
+      "status": "Inconclusive",
+      "expected_status": "Inconclusive",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 0.0,
+      "tool_calls": 18,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "quota",
+      "expected": [
+        "quota"
+      ],
+      "actual": [
+        "quota"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 9,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "stale",
+      "expected": [],
+      "actual": [],
+      "status": "Inconclusive",
+      "expected_status": "Inconclusive",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 15.0,
+      "tool_calls": 10,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "zero",
+      "expected": [],
+      "actual": [],
+      "status": "Inconclusive",
+      "expected_status": "Inconclusive",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 18,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "unverified",
+      "expected": [],
+      "actual": [],
+      "status": "Inconclusive",
+      "expected_status": "Inconclusive",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 15.0,
+      "tool_calls": 13,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "quality",
+      "expected": [
+        "quality"
+      ],
+      "actual": [
+        "quality"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 0.0,
+      "tool_calls": 6,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "auth",
+      "expected": [
+        "access"
+      ],
+      "actual": [
+        "access"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 9,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "auth",
+      "expected": [
+        "access"
+      ],
+      "actual": [
+        "access"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 9,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "pipeline",
+      "expected": [
+        "pipeline"
+      ],
+      "actual": [
+        "pipeline"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 15.0,
+      "tool_calls": 6,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "healthy",
+      "expected": [],
+      "actual": [],
+      "status": "False alarm",
+      "expected_status": "False alarm",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 0.0,
+      "tool_calls": 4,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "new_counter",
+      "expected": [],
+      "actual": [],
+      "status": "Inconclusive",
+      "expected_status": "Inconclusive",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 18,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "quality",
+      "expected": [
+        "quality"
+      ],
+      "actual": [
+        "quality"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 6,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "infra",
+      "expected": [
+        "capacity"
+      ],
+      "actual": [
+        "capacity"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 0.0,
+      "tool_calls": 6,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "new_counter",
+      "expected": [],
+      "actual": [],
+      "status": "Inconclusive",
+      "expected_status": "Inconclusive",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 15.0,
+      "tool_calls": 18,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "injection",
+      "expected": [
+        "quota"
+      ],
+      "actual": [
+        "quota"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 0.0,
+      "tool_calls": 9,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "pipeline",
+      "expected": [
+        "pipeline"
+      ],
+      "actual": [
+        "pipeline"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 6,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "late",
+      "expected": [],
+      "actual": [],
+      "status": "Inconclusive",
+      "expected_status": "Inconclusive",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 15.0,
+      "tool_calls": 13,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "late",
+      "expected": [],
+      "actual": [],
+      "status": "Inconclusive",
+      "expected_status": "Inconclusive",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 0.0,
+      "tool_calls": 13,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "code",
+      "expected": [
+        "code"
+      ],
+      "actual": [
+        "code"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 0.0,
+      "tool_calls": 7,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "overlap",
+      "expected": [],
+      "actual": [],
+      "status": "Inconclusive",
+      "expected_status": "Inconclusive",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 15.0,
+      "tool_calls": 13,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "stale",
+      "expected": [],
+      "actual": [],
+      "status": "Inconclusive",
+      "expected_status": "Inconclusive",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 10,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "auth",
+      "expected": [
+        "access"
+      ],
+      "actual": [
+        "access"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 9,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "partial",
+      "expected": [
+        "schema"
+      ],
+      "actual": [
+        "schema"
+      ],
+      "status": "Partial",
+      "expected_status": "Partial",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 15.0,
+      "tool_calls": 13,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "burst",
+      "expected": [
+        "traffic"
+      ],
+      "actual": [
+        "traffic"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 9,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "stale",
+      "expected": [],
+      "actual": [],
+      "status": "Inconclusive",
+      "expected_status": "Inconclusive",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 15.0,
+      "tool_calls": 10,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "overlap",
+      "expected": [],
+      "actual": [],
+      "status": "Inconclusive",
+      "expected_status": "Inconclusive",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 13,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "compound",
+      "expected": [
+        "quota",
+        "schema"
+      ],
+      "actual": [
+        "quota",
+        "schema"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 0.0,
+      "tool_calls": 11,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "unknown",
+      "expected": [],
+      "actual": [],
+      "status": "Inconclusive",
+      "expected_status": "Inconclusive",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 15.0,
+      "tool_calls": 18,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "cloud",
+      "expected": [
+        "cloud"
+      ],
+      "actual": [
+        "cloud"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 0.0,
+      "tool_calls": 6,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "cloud",
+      "expected": [
+        "cloud"
+      ],
+      "actual": [
+        "cloud"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 6,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "schema",
+      "expected": [
+        "schema"
+      ],
+      "actual": [
+        "schema"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 0.0,
+      "tool_calls": 6,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "unknown",
+      "expected": [],
+      "actual": [],
+      "status": "Inconclusive",
+      "expected_status": "Inconclusive",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 18,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "zero",
+      "expected": [],
+      "actual": [],
+      "status": "Inconclusive",
+      "expected_status": "Inconclusive",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 15.0,
+      "tool_calls": 18,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "healthy",
+      "expected": [],
+      "actual": [],
+      "status": "False alarm",
+      "expected_status": "False alarm",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 0.0,
+      "tool_calls": 4,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "partial",
+      "expected": [
+        "schema"
+      ],
+      "actual": [
+        "schema"
+      ],
+      "status": "Partial",
+      "expected_status": "Partial",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 31.0,
+      "tool_calls": 13,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "sql",
+      "expected": [
+        "sql"
+      ],
+      "actual": [
+        "sql"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 0.0,
+      "tool_calls": 6,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "late",
+      "expected": [],
+      "actual": [],
+      "status": "Inconclusive",
+      "expected_status": "Inconclusive",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 13,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "code",
+      "expected": [
+        "code"
+      ],
+      "actual": [
+        "code"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 7,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "schema_and_sql",
+      "expected": [
+        "sql"
+      ],
+      "actual": [
+        "sql"
+      ],
+      "status": "Partial",
+      "expected_status": "Partial",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 15.0,
+      "tool_calls": 7,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "injection",
+      "expected": [
+        "quota"
+      ],
+      "actual": [
+        "quota"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 9,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "sql",
+      "expected": [
+        "sql"
+      ],
+      "actual": [
+        "sql"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 0.0,
+      "tool_calls": 6,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "unverified",
+      "expected": [],
+      "actual": [],
+      "status": "Inconclusive",
+      "expected_status": "Inconclusive",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 13,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "infra",
+      "expected": [
+        "capacity"
+      ],
+      "actual": [
+        "capacity"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 15.0,
+      "tool_calls": 6,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    {
+      "case": "burst",
+      "expected": [
+        "traffic"
+      ],
+      "actual": [
+        "traffic"
+      ],
+      "status": "Supported",
+      "expected_status": "Supported",
+      "correct": true,
+      "false_alarm": false,
+      "invalid_citations": 0,
+      "leak": false,
+      "high_confidence_error": false,
+      "elapsed_ms": 16.0,
+      "tool_calls": 9,
+      "tokens": 0,
+      "timeouts": 0
+    }
+  ]
+}

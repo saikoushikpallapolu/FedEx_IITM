@@ -3,7 +3,13 @@
 from dataclasses import dataclass
 from typing import Callable
 
-from ..failure_modules.api_failure.normalize import REQUEST_RATE_SPIKE_RATIO
+from ..failure_modules.api_failure.normalize import (
+    REQUEST_RATE_SPIKE_RATIO,
+    RETRY_AMPLIFICATION_RATIO_THRESHOLD,
+    HTTP_5XX_CODES,
+    KNOWN_API_FAULT_CODES,
+    inspect_single_record_statuses,
+)
 
 
 @dataclass(frozen=True)
@@ -26,13 +32,25 @@ def positive(name):
     return lambda d: d[name] > 0
 
 
-def status(n):
-    return lambda d: any(x["status_code"] == n for x in d["samples"])
+def status(*expected):
+    def check(d):
+        covered, codes, invalid = inspect_single_record_statuses(d)
+        if invalid or not covered or not codes:
+            raise ValueError("no HTTP coverage")
+        if codes.intersection(expected):
+            return True
+        if any(c >= 400 and c not in KNOWN_API_FAULT_CODES for c in codes):
+            raise ValueError("unclassified HTTP response")
+        return False
+
+    return check
 
 
 API = {
     "get_api_responses": status(429),
-    "get_retry_history": lambda d: d["retry_amplification_ratio"] < 2,
+    "get_retry_history": lambda d: (
+        d["retry_amplification_ratio"] < RETRY_AMPLIFICATION_RATIO_THRESHOLD
+    ),
 }
 BOOKS = [
     Book(
@@ -44,8 +62,7 @@ BOOKS = [
         {
             "get_quota_history": lambda d: d["current_quota"] < d["previous_quota"],
             "get_api_metrics": lambda d: (
-                d["status_counts"]["429"] > 0
-                and d["request_rate"] <= d["baseline_request_rate"]
+                status(429)(d) and d["request_rate"] <= d["baseline_request_rate"]
             ),
             **API,
             "get_peer_consumer_health": positive("affected_peers"),
@@ -63,7 +80,7 @@ BOOKS = [
             "get_api_metrics": lambda d: (
                 d["request_rate"]
                 > d["baseline_request_rate"] * REQUEST_RATE_SPIKE_RATIO
-                and d["status_counts"]["429"] > 0
+                and status(429)(d)
             ),
             "get_quota_history": lambda d: d["previous_quota"] == d["current_quota"],
             **API,
@@ -81,9 +98,9 @@ BOOKS = [
             "get_provider_health": lambda d: (
                 d["total_probes"] >= d["failed_probes"] > 0
             ),
-            "get_api_responses": status(503),
+            "get_api_responses": status(*HTTP_5XX_CODES),
             "get_peer_consumer_health": positive("affected_peers"),
-            "get_api_metrics": lambda d: d["status_counts"]["503"] > 0,
+            "get_api_metrics": status(*HTTP_5XX_CODES),
         },
         "Isolated client failure",
         "upstream_provider_degradation",
@@ -107,9 +124,9 @@ BOOKS = [
     Book(
         "schema",
         "Schema",
-        "A required scan field was removed",
+        "A required field was removed",
         "missing_fields",
-        "Scan records failed contract validation",
+        "Records failed contract validation",
         {
             "get_schema_diff": lambda d: (
                 d["removed_required_fields"] > 0 and d["incompatible_changes"] > 0
@@ -156,11 +173,11 @@ BOOKS = [
             "get_access_audit": lambda d: (
                 d["expired_keys"] > 0 and d["denied_requests"] > 0
             ),
-            "get_api_responses": status(401),
+            "get_api_responses": status(401, 403),
             "get_provider_health": lambda d: (
                 d["failed_probes"] == 0 and d["total_probes"] > 0
             ),
-            "get_api_metrics": lambda d: d["status_counts"]["401"] > 0,
+            "get_api_metrics": status(401, 403),
             "get_peer_consumer_health": lambda d: d["affected_peers"] == 0,
         },
         "Provider authentication outage",
@@ -232,7 +249,12 @@ def evaluate(b, values):
     ):
         q = values["get_quota_history"].get("current_quota")
         d = values["get_api_metrics"].get("request_rate")
-        if q is not None and d is not None and d <= q:
+        if (
+            result.get("get_api_metrics") != "UNKNOWN"
+            and q is not None
+            and d is not None
+            and d <= q
+        ):
             result["get_api_metrics"] = "CONTRADICTS"
     return result
 
