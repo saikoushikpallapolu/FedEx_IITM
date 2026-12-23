@@ -16,6 +16,7 @@ from .contracts_stub import (
     ToolResponse,
     ensure_utc,
 )
+from .normalize import extract_clock_uncertainty_ms
 from .playbook import DEFAULT_COLLECTION_ORDER
 from .redaction import detect_prompt_injection, redact_value
 from .schemas import MissingEvidenceItem, ToolCallRecord
@@ -118,13 +119,13 @@ def compare_event_order(earlier: Evidence, later: Evidence) -> str:
 
     t1 = ensure_utc(earlier.event_time)
     t2 = ensure_utc(later.event_time)
-    u1_ms = float(earlier.provenance.get("clock_uncertainty_ms", 0) or 0)
-    u2_ms = float(later.provenance.get("clock_uncertainty_ms", 0) or 0)
+    u1_ms = extract_clock_uncertainty_ms(earlier.provenance)
+    u2_ms = extract_clock_uncertainty_ms(later.provenance)
 
-    e_max = t1 + timedelta(milliseconds=max(0.0, u1_ms))
-    l_min = t2 - timedelta(milliseconds=max(0.0, u2_ms))
-    e_min = t1 - timedelta(milliseconds=max(0.0, u1_ms))
-    l_max = t2 + timedelta(milliseconds=max(0.0, u2_ms))
+    e_max = t1 + timedelta(milliseconds=u1_ms)
+    l_min = t2 - timedelta(milliseconds=u2_ms)
+    e_min = t1 - timedelta(milliseconds=u1_ms)
+    l_max = t2 + timedelta(milliseconds=u2_ms)
 
     if e_max < l_min:
         return "confirmed_precedes"
@@ -150,7 +151,7 @@ def response_to_evidence(
     provenance.setdefault("tool_name", tool_name)
     provenance.setdefault("original_event_time", event_time_utc.isoformat())
     provenance.setdefault("original_captured_at", captured_at_utc.isoformat())
-    provenance.setdefault("clock_uncertainty_ms", int(provenance.get("clock_uncertainty_ms", 0) or 0))
+    provenance["clock_uncertainty_ms"] = int(extract_clock_uncertainty_ms(provenance))
     provenance["untrusted_content"] = True
     if response.error:
         provenance["error"] = redact_value(response.error, mask_pii=True)

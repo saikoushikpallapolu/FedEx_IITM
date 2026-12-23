@@ -38,6 +38,25 @@ from .evidence_collector import (
 )
 from .hypotheses import generate_competing_hypotheses
 from .llm import LLMClient, call_structured_with_retry, validate_evidence_ids
+from .normalize import (
+    HTTP_429_CODES,
+    HTTP_5XX_CODES,
+    HTTP_AUTH_CODES,
+    KNOWN_API_FAULT_CODES,
+    inspect_auth_detail_flags,
+    inspect_changes,
+    inspect_latency_elevation,
+    inspect_local_network_or_dns,
+    inspect_peer_status,
+    inspect_provider_auth_incident,
+    inspect_provider_health,
+    inspect_quota_change,
+    inspect_request_rate_increase,
+    inspect_retry_amplification,
+    inspect_status_codes_present,
+    inspect_status_observations,
+    inspect_timeout_observation,
+)
 from .playbook import is_api_related_symptom
 from .redaction import frame_untrusted_data
 from .schemas import (
@@ -76,14 +95,6 @@ class _LLMInterpretation(BaseModel):
     suggested_missing_checks: list[str] = Field(default_factory=list)
 
 
-def _status_count(data: dict[str, Any], code: str) -> int:
-    counts = data.get("status_counts")
-    if not isinstance(counts, dict):
-        return 0
-    val = counts.get(code, counts.get(int(code) if code.isdigit() else code, 0))
-    return int(val) if isinstance(val, (int, float)) else 0
-
-
 def _collect_usable_for_tools(
     evidence_by_tool: dict[str, list[Evidence]],
     tool_names: list[str],
@@ -105,145 +116,15 @@ def _collect_usable_for_tools(
 
 
 def _has_429_observation(evs: list[Evidence]) -> bool:
-    for ev in evs:
-        d = ev.redacted_value
-        if _status_count(d, "429") > 0 or d.get("status_code") == 429 or d.get("rate_limited") is True:
-            return True
-        samples = d.get("samples") or d.get("responses") or []
-        if any(isinstance(s, dict) and s.get("status_code") == 429 for s in samples):
-            return True
-    return False
+    return inspect_status_observations(evs, HTTP_429_CODES, boolean_keys=("rate_limited",))[0] is True
 
 
 def _has_401_403_observation(evs: list[Evidence]) -> bool:
-    for ev in evs:
-        d = ev.redacted_value
-        if (
-            _status_count(d, "401") > 0
-            or _status_count(d, "403") > 0
-            or d.get("status_code") in (401, 403)
-        ):
-            return True
-        samples = d.get("samples") or d.get("responses") or []
-        if any(isinstance(s, dict) and s.get("status_code") in (401, 403) for s in samples):
-            return True
-    return False
+    return inspect_status_observations(evs, HTTP_AUTH_CODES)[0] is True
 
 
 def _has_5xx_observation(evs: list[Evidence]) -> bool:
-    for ev in evs:
-        d = ev.redacted_value
-        if (
-            _status_count(d, "500") > 0
-            or _status_count(d, "502") > 0
-            or _status_count(d, "503") > 0
-            or _status_count(d, "504") > 0
-            or d.get("status_code") in (500, 502, 503, 504)
-        ):
-            return True
-        samples = d.get("samples") or d.get("responses") or []
-        if any(isinstance(s, dict) and s.get("status_code") in (500, 502, 503, 504) for s in samples):
-            return True
-    return False
-
-
-def _evaluate_peer_status(evs: list[Evidence]) -> tuple[str, list[str]]:
-    """Classify usable peer-consumer health observations.
-
-    Returns ('affected_429', ids) | ('affected_auth', ids) | ('affected_error', ids)
-            | ('healthy', ids) | ('unknown', ids).
-    """
-    ids = [e.id for e in evs]
-    if not evs:
-        return "unknown", []
-
-    any_429 = False
-    any_auth = False
-    any_error = False
-    any_healthy = False
-    any_data = False
-
-    for ev in evs:
-        d = ev.redacted_value
-        peers = d.get("peers") or d.get("consumers") or []
-        if isinstance(peers, list) and peers:
-            any_data = True
-            for peer in peers:
-                if not isinstance(peer, dict):
-                    continue
-                status = str(peer.get("status", "")).lower()
-                p_counts = peer.get("status_counts") or {}
-                error_rate = float(peer.get("error_rate", 0) or 0)
-                if _status_count(peer, "429") > 0 or peer.get("rate_limited") or "429" in str(peer.get("errors", "")) or status == "throttled":
-                    any_429 = True
-                elif _status_count(peer, "401") > 0 or _status_count(peer, "403") > 0 or peer.get("auth_error"):
-                    any_auth = True
-                elif (
-                    status in {"degraded", "failing", "unhealthy", "down", "error"}
-                    or error_rate > 0.05
-                    or _status_count({"status_counts": p_counts}, "500") > 0
-                    or _status_count({"status_counts": p_counts}, "503") > 0
-                    or (peer.get("timeout_rate", 0) or 0) > 0.05
-                    or peer.get("high_latency")
-                ):
-                    any_error = True
-                elif status in {"healthy", "ok", "normal"}:
-                    any_healthy = True
-        elif "peer_status" in d or "status" in d:
-            any_data = True
-            st = str(d.get("peer_status", d.get("status", ""))).lower()
-            if d.get("peer_429") or st == "throttled":
-                any_429 = True
-            elif d.get("peer_auth_error"):
-                any_auth = True
-            elif st in {"degraded", "failing", "unhealthy", "down", "error"}:
-                any_error = True
-            elif st in {"healthy", "ok", "normal"}:
-                any_healthy = True
-
-    if not any_data:
-        return "unknown", ids
-    if any_429:
-        return "affected_429", ids
-    if any_auth:
-        return "affected_auth", ids
-    if any_error:
-        return "affected_error", ids
-    if any_healthy:
-        return "healthy", ids
-    return "unknown", ids
-
-
-def _has_local_network_or_dns_error(evs: list[Evidence]) -> tuple[bool, list[str]]:
-    markers = (
-        "dns",
-        "nxdomain",
-        "name resolution",
-        "gaierror",
-        "connection refused",
-        "econnrefused",
-        "econnreset",
-        "unreachable",
-        "tls",
-        "ssl",
-        "certificate",
-        "connect_timeout",
-        "network_error",
-    )
-    hits: list[str] = []
-    for ev in evs:
-        d = ev.redacted_value
-        if d.get("dns_error") or d.get("connection_refused") or d.get("tls_error") or d.get("network_error"):
-            hits.append(ev.id)
-            continue
-        err_type = str(d.get("error_type", "")).lower()
-        if any(m in err_type for m in markers):
-            hits.append(ev.id)
-            continue
-        text = str(d).lower()
-        if any(m in text for m in markers):
-            hits.append(ev.id)
-    return bool(hits), hits
+    return inspect_status_observations(evs, HTTP_5XX_CODES)[0] is True
 
 
 def _evaluate_prediction(
@@ -309,18 +190,26 @@ def _evaluate_prediction(
     usable_ids = [e.id for e in usable]
 
     if sig == "429_observed":
-        if _has_429_observation(usable):
+        obs, obs_ids, obs_reason = inspect_status_observations(
+            usable, HTTP_429_CODES, boolean_keys=("rate_limited",)
+        )
+        if obs is None:
+            return unknown_result(
+                "HTTP 429 observation cannot be evaluated due to missing, invalid, or incomplete status fields.",
+                obs_reason,
+            )
+        if obs is True:
             return PredictionResult(
                 hypothesis_id=hypothesis.id,
                 prediction_id=prediction.prediction_id,
-                evidence_ids=usable_ids,
+                evidence_ids=obs_ids,
                 state=PredictionState.SUPPORTS,
                 explanation="HTTP 429 throttling responses observed in covered evidence (does not by itself prove quota reduction).",
             )
         return PredictionResult(
             hypothesis_id=hypothesis.id,
             prediction_id=prediction.prediction_id,
-            evidence_ids=usable_ids,
+            evidence_ids=obs_ids,
             state=PredictionState.CONTRADICTS,
             explanation="Covered API metrics/responses show zero HTTP 429 responses.",
             is_contradiction=True,
@@ -333,24 +222,15 @@ def _evaluate_prediction(
                 "Quota history is unavailable, denied, stale, or withdrawn; cannot confirm or refute quota reduction.",
                 "quota_history unavailable",
             )
-        q_ids = [e.id for e in quota_ev]
-        reduced: bool | None = None
-        for ev in quota_ev:
-            d = ev.redacted_value
-            if isinstance(d.get("quota_reduced"), bool):
-                reduced = d["quota_reduced"]
-            elif isinstance(d.get("previous_quota"), (int, float)) and isinstance(d.get("current_quota"), (int, float)):
-                reduced = d["current_quota"] < d["previous_quota"]
-            elif isinstance(d.get("quota_before"), (int, float)) and isinstance(d.get("quota_after"), (int, float)):
-                reduced = d["quota_after"] < d["quota_before"]
+        reduced, q_ids, q_reason = inspect_quota_change(quota_ev)
         if reduced is None:
             return PredictionResult(
                 hypothesis_id=hypothesis.id,
                 prediction_id=prediction.prediction_id,
                 evidence_ids=q_ids,
                 state=PredictionState.UNKNOWN,
-                explanation="Quota history record lacks ceiling comparison values.",
-                uncertainty_reason="incomplete quota payload",
+                explanation="Quota history record lacks valid ceiling comparison values.",
+                uncertainty_reason=q_reason,
             )
         if sig == "quota_reduced":
             return PredictionResult(
@@ -379,65 +259,44 @@ def _evaluate_prediction(
         )
 
     if sig == "request_rate_increased":
-        increased: bool | None = None
-        for ev in usable:
-            d = ev.redacted_value
-            if isinstance(d.get("request_rate_increased"), bool):
-                increased = d["request_rate_increased"]
-            elif isinstance(d.get("request_rate_ratio"), (int, float)):
-                increased = float(d["request_rate_ratio"]) > 1.2
-            elif isinstance(d.get("request_rate"), (int, float)) and isinstance(d.get("baseline_request_rate"), (int, float)) and d["baseline_request_rate"] > 0:
-                increased = d["request_rate"] > d["baseline_request_rate"] * 1.2
-            elif isinstance(d.get("outbound_rps"), (int, float)) and isinstance(d.get("baseline_rps"), (int, float)) and d["baseline_rps"] > 0:
-                increased = d["outbound_rps"] > d["baseline_rps"] * 1.2
+        increased, r_ids, r_reason = inspect_request_rate_increase(usable)
         if increased is None:
             return PredictionResult(
                 hypothesis_id=hypothesis.id,
                 prediction_id=prediction.prediction_id,
-                evidence_ids=usable_ids,
-                state=PredictionState.NEUTRAL,
-                explanation="Retrieved metrics did not establish a request-rate delta against baseline.",
+                evidence_ids=r_ids,
+                state=PredictionState.UNKNOWN,
+                explanation="Request-rate comparison cannot be evaluated due to missing, zero/invalid baseline, or malformed rate fields.",
+                uncertainty_reason=r_reason,
             )
         return PredictionResult(
             hypothesis_id=hypothesis.id,
             prediction_id=prediction.prediction_id,
-            evidence_ids=usable_ids,
+            evidence_ids=r_ids,
             state=PredictionState.SUPPORTS if increased else PredictionState.CONTRADICTS,
             explanation=(
-                "Outbound request rate rose significantly (>20%) above baseline."
+                "Outbound request rate rose significantly above baseline threshold."
                 if increased
-                else "Outbound request rate remained flat relative to baseline."
+                else "Outbound request rate remained within baseline bounds."
             ),
             is_contradiction=not increased,
         )
 
     if sig == "retry_amplification_detected":
-        amplified: bool | None = None
-        for ev in usable:
-            d = ev.redacted_value
-            if isinstance(d.get("retry_storm"), bool):
-                amplified = d["retry_storm"]
-            elif isinstance(d.get("retry_amplification_ratio"), (int, float)):
-                amplified = float(d["retry_amplification_ratio"]) > 1.5
-            elif isinstance(d.get("retries_per_request"), (int, float)):
-                amplified = float(d["retries_per_request"]) > 1.5
-            elif isinstance(d.get("retry_ratio"), (int, float)):
-                amplified = float(d["retry_ratio"]) > 0.3
-            elif d.get("backoff_misconfigured") is True:
-                amplified = True
+        amplified, rt_ids, rt_reason = inspect_retry_amplification(usable)
         if amplified is None:
             return PredictionResult(
                 hypothesis_id=hypothesis.id,
                 prediction_id=prediction.prediction_id,
-                evidence_ids=usable_ids,
+                evidence_ids=rt_ids,
                 state=PredictionState.UNKNOWN,
-                explanation="Retry history lacks amplification or retry-ratio measurements.",
-                uncertainty_reason="incomplete retry telemetry",
+                explanation="Retry history lacks valid amplification or retry-ratio measurements.",
+                uncertainty_reason=rt_reason,
             )
         return PredictionResult(
             hypothesis_id=hypothesis.id,
             prediction_id=prediction.prediction_id,
-            evidence_ids=usable_ids,
+            evidence_ids=rt_ids,
             state=PredictionState.SUPPORTS if amplified else PredictionState.CONTRADICTS,
             explanation=(
                 "Retry history confirms excessive retries / retry amplification."
@@ -454,15 +313,15 @@ def _evaluate_prediction(
                 "Peer-consumer comparison is unavailable or denied; cannot classify fault as shared vs local.",
                 "peer_consumer_health unavailable",
             )
-        peer_state, peer_ids = _evaluate_peer_status(peer_evs)
+        peer_state, peer_ids, peer_reason = inspect_peer_status(peer_evs)
         if peer_state == "unknown":
             return PredictionResult(
                 hypothesis_id=hypothesis.id,
                 prediction_id=prediction.prediction_id,
                 evidence_ids=peer_ids,
                 state=PredictionState.UNKNOWN,
-                explanation="Peer-consumer comparison returned no decisive health status.",
-                uncertainty_reason="indeterminate peer data",
+                explanation="Peer-consumer comparison returned no decisive valid health status.",
+                uncertainty_reason=peer_reason or "indeterminate peer data",
             )
         if sig == "peer_shared_429":
             if peer_state == "affected_429":
@@ -522,95 +381,89 @@ def _evaluate_prediction(
         provider_evs = [e for e in usable if e.provenance.get("tool_name") == "get_provider_health"]
         if not provider_evs:
             return unknown_result("Provider health evidence unavailable.", "provider_health unavailable")
-        status_found: str | None = None
-        for ev in provider_evs:
-            st = str(ev.redacted_value.get("provider_status", ev.redacted_value.get("status", ""))).lower()
-            if st:
-                status_found = st
-                break
-        if status_found is None:
+        p_state, p_ids, p_reason = inspect_provider_health(provider_evs)
+        if p_state == "unknown":
             return PredictionResult(
                 hypothesis_id=hypothesis.id,
                 prediction_id=prediction.prediction_id,
-                evidence_ids=[e.id for e in provider_evs],
+                evidence_ids=p_ids,
                 state=PredictionState.UNKNOWN,
-                explanation="Provider health payload lacked a status field.",
-                uncertainty_reason="incomplete provider status",
+                explanation="Provider health payload lacked a valid status or probe count summary.",
+                uncertainty_reason=p_reason or "incomplete provider status",
             )
-        if status_found in {"degraded", "outage", "down", "incident", "partial_outage", "major_outage"}:
+        if p_state == "degraded":
             return PredictionResult(
                 hypothesis_id=hypothesis.id,
                 prediction_id=prediction.prediction_id,
-                evidence_ids=[e.id for e in provider_evs],
+                evidence_ids=p_ids,
                 state=PredictionState.SUPPORTS,
-                explanation=f"Provider health reports '{status_found}' during the incident window.",
+                explanation="Provider health reports degradation or failed probes during the incident window.",
             )
-        if status_found in {"healthy", "operational", "ok", "normal"}:
+        if p_state == "healthy":
             return PredictionResult(
                 hypothesis_id=hypothesis.id,
                 prediction_id=prediction.prediction_id,
-                evidence_ids=[e.id for e in provider_evs],
+                evidence_ids=p_ids,
                 state=PredictionState.CONTRADICTS,
-                explanation=f"Provider health reports '{status_found}' during the covered window.",
+                explanation="Provider health reports healthy/operational status or zero failed probes during the covered window.",
                 is_contradiction=True,
             )
         return PredictionResult(
             hypothesis_id=hypothesis.id,
             prediction_id=prediction.prediction_id,
-            evidence_ids=[e.id for e in provider_evs],
+            evidence_ids=p_ids,
             state=PredictionState.NEUTRAL,
-            explanation=f"Provider status '{status_found}' is nondiscriminating.",
+            explanation=p_reason or "Provider status is nondiscriminating.",
         )
 
     if sig == "provider_auth_incident":
         provider_evs = [e for e in usable if e.provenance.get("tool_name") == "get_provider_health"]
         if not provider_evs:
             return unknown_result("Provider health evidence unavailable.", "provider_health unavailable")
-        for ev in provider_evs:
-            d = ev.redacted_value
-            if d.get("provider_auth_incident") is True or "auth" in str(d.get("incident_component", "")).lower():
-                return PredictionResult(
-                    hypothesis_id=hypothesis.id,
-                    prediction_id=prediction.prediction_id,
-                    evidence_ids=[ev.id],
-                    state=PredictionState.SUPPORTS,
-                    explanation="Provider status reports an authentication/identity incident.",
-                )
-            if d.get("provider_auth_incident") is False or str(d.get("status", "")).lower() in {"healthy", "operational", "ok"}:
-                return PredictionResult(
-                    hypothesis_id=hypothesis.id,
-                    prediction_id=prediction.prediction_id,
-                    evidence_ids=[ev.id],
-                    state=PredictionState.CONTRADICTS,
-                    explanation="Provider identity/auth service reports healthy status.",
-                    is_contradiction=True,
-                )
-        return PredictionResult(
-            hypothesis_id=hypothesis.id,
-            prediction_id=prediction.prediction_id,
-            evidence_ids=[e.id for e in provider_evs],
-            state=PredictionState.NEUTRAL,
-            explanation="Provider status did not specify authentication subsystem health.",
-        )
-
-    if sig == "local_auth_failure":
-        has_auth = _has_401_403_observation(usable)
-        if not has_auth:
+        pa_inc, pa_ids, pa_reason = inspect_provider_auth_incident(provider_evs)
+        if pa_inc is None:
             return PredictionResult(
                 hypothesis_id=hypothesis.id,
                 prediction_id=prediction.prediction_id,
-                evidence_ids=usable_ids,
+                evidence_ids=pa_ids,
+                state=PredictionState.UNKNOWN,
+                explanation="Provider health did not provide valid authentication subsystem status.",
+                uncertainty_reason=pa_reason or "provider auth subsystem not specified",
+            )
+        if pa_inc is True:
+            return PredictionResult(
+                hypothesis_id=hypothesis.id,
+                prediction_id=prediction.prediction_id,
+                evidence_ids=pa_ids,
+                state=PredictionState.SUPPORTS,
+                explanation="Provider status reports an authentication/identity incident.",
+            )
+        return PredictionResult(
+            hypothesis_id=hypothesis.id,
+            prediction_id=prediction.prediction_id,
+            evidence_ids=pa_ids,
+            state=PredictionState.CONTRADICTS,
+            explanation="Provider identity/auth service reports healthy status.",
+            is_contradiction=True,
+        )
+
+    if sig == "local_auth_failure":
+        has_auth, auth_ids, auth_reason = inspect_status_observations(usable, HTTP_AUTH_CODES)
+        if has_auth is None:
+            return unknown_result(
+                "HTTP 401/403 observation cannot be evaluated due to missing, invalid, or incomplete status fields.",
+                auth_reason,
+            )
+        if has_auth is False:
+            return PredictionResult(
+                hypothesis_id=hypothesis.id,
+                prediction_id=prediction.prediction_id,
+                evidence_ids=auth_ids,
                 state=PredictionState.CONTRADICTS,
                 explanation="Covered API responses show no HTTP 401/403 authentication failures.",
                 is_contradiction=True,
             )
-        auth_detail = any(
-            e.redacted_value.get("credential_expired")
-            or e.redacted_value.get("permission_changed")
-            or e.redacted_value.get("token_revoked")
-            or e.redacted_value.get("iam_mismatch")
-            for e in usable
-        )
+        auth_detail = inspect_auth_detail_flags(usable)
         msg = (
             "HTTP 401/403 responses observed with credential-expiry/permission-change indicators."
             if auth_detail
@@ -619,14 +472,19 @@ def _evaluate_prediction(
         return PredictionResult(
             hypothesis_id=hypothesis.id,
             prediction_id=prediction.prediction_id,
-            evidence_ids=usable_ids,
+            evidence_ids=auth_ids,
             state=PredictionState.SUPPORTS,
             explanation=msg,
         )
 
     if sig == "local_network_or_dns_error":
-        hit, hit_ids = _has_local_network_or_dns_error(usable)
-        if hit:
+        hit, hit_ids, hit_reason = inspect_local_network_or_dns(usable)
+        if hit is None:
+            return unknown_result(
+                "Local network/DNS status cannot be evaluated due to missing or invalid transport/status fields.",
+                hit_reason,
+            )
+        if hit is True:
             return PredictionResult(
                 hypothesis_id=hypothesis.id,
                 prediction_id=prediction.prediction_id,
@@ -634,26 +492,18 @@ def _evaluate_prediction(
                 state=PredictionState.SUPPORTS,
                 explanation="Logs/responses show local DNS, TCP connect, TLS, or network reachability errors prior to HTTP response.",
             )
-        if any(e.redacted_value.get("status_code") for e in usable) or any(e.redacted_value.get("status_counts") for e in usable):
-            return PredictionResult(
-                hypothesis_id=hypothesis.id,
-                prediction_id=prediction.prediction_id,
-                evidence_ids=usable_ids,
-                state=PredictionState.CONTRADICTS,
-                explanation="Covered traffic received HTTP responses from upstream with no DNS/connect/TLS transport errors.",
-                is_contradiction=True,
-            )
         return PredictionResult(
             hypothesis_id=hypothesis.id,
             prediction_id=prediction.prediction_id,
-            evidence_ids=usable_ids,
-            state=PredictionState.NEUTRAL,
-            explanation="Observations neither confirm nor rule out local network/DNS failures.",
+            evidence_ids=hit_ids,
+            state=PredictionState.CONTRADICTS,
+            explanation="Covered traffic received HTTP responses from upstream with no DNS/connect/TLS transport errors.",
+            is_contradiction=True,
         )
 
     if sig == "upstream_reachable":
-        hit, hit_ids = _has_local_network_or_dns_error(usable)
-        if hit:
+        hit, hit_ids, hit_reason = inspect_local_network_or_dns(usable)
+        if hit is True:
             return PredictionResult(
                 hypothesis_id=hypothesis.id,
                 prediction_id=prediction.prediction_id,
@@ -662,7 +512,8 @@ def _evaluate_prediction(
                 explanation="Errors occur locally (DNS/TCP/TLS) before requests reach upstream provider.",
                 is_contradiction=True,
             )
-        if _has_5xx_observation(usable) or _has_429_observation(usable) or _has_401_403_observation(usable):
+        present_codes = inspect_status_codes_present(usable)
+        if present_codes & (set(HTTP_5XX_CODES) | set(HTTP_429_CODES) | set(HTTP_AUTH_CODES)):
             return PredictionResult(
                 hypothesis_id=hypothesis.id,
                 prediction_id=prediction.prediction_id,
@@ -670,25 +521,22 @@ def _evaluate_prediction(
                 state=PredictionState.SUPPORTS,
                 explanation="HTTP responses were received directly from upstream, confirming reachability.",
             )
-        return PredictionResult(
-            hypothesis_id=hypothesis.id,
-            prediction_id=prediction.prediction_id,
-            evidence_ids=usable_ids,
-            state=PredictionState.NEUTRAL,
-            explanation="Reachability could not be definitively distinguished from retrieved records.",
+        return unknown_result(
+            "Upstream reachability could not be verified from retrieved records.",
+            hit_reason or "no upstream HTTP fault codes or explicit transport errors",
         )
 
     if sig == "timeout_observed":
-        has_timeout = any(
-            (e.redacted_value.get("timeout_rate", 0) or 0) > 0
-            or (e.redacted_value.get("timeouts", 0) or 0) > 0
-            or "timeout" in str(e.redacted_value.get("error_type", "")).lower()
-            for e in usable
-        )
+        has_timeout, to_ids, to_reason = inspect_timeout_observation(usable)
+        if has_timeout is None:
+            return unknown_result(
+                "Timeout observation cannot be evaluated due to missing, null, negative, or invalid timeout fields.",
+                to_reason,
+            )
         return PredictionResult(
             hypothesis_id=hypothesis.id,
             prediction_id=prediction.prediction_id,
-            evidence_ids=usable_ids,
+            evidence_ids=to_ids,
             state=PredictionState.SUPPORTS if has_timeout else PredictionState.CONTRADICTS,
             explanation=(
                 "Request timeouts observed in covered API metrics/responses."
@@ -699,73 +547,60 @@ def _evaluate_prediction(
         )
 
     if sig == "high_latency_no_errors":
-        elevated = False
-        error_free = True
-        for ev in usable:
-            d = ev.redacted_value
-            if d.get("high_latency") is True:
-                elevated = True
-            p95 = d.get("latency_p95_ms")
-            base = d.get("baseline_latency_p95_ms")
-            if isinstance(p95, (int, float)) and isinstance(base, (int, float)) and base > 0 and p95 > base * 1.5:
-                elevated = True
-            if _has_429_observation([ev]) or _has_5xx_observation([ev]) or _has_401_403_observation([ev]):
-                error_free = False
-        if elevated and error_free:
-            return PredictionResult(
-                hypothesis_id=hypothesis.id,
-                prediction_id=prediction.prediction_id,
-                evidence_ids=usable_ids,
-                state=PredictionState.SUPPORTS,
-                explanation="Elevated API latency (p95/p99) observed with no HTTP error responses.",
+        elevated, lat_ids, lat_reason = inspect_latency_elevation(usable)
+        if elevated is None:
+            return unknown_result(
+                "Latency comparison cannot be evaluated due to missing, zero/invalid baseline, or malformed latency fields.",
+                lat_reason,
             )
-        if elevated and not error_free:
+        if not elevated:
             return PredictionResult(
                 hypothesis_id=hypothesis.id,
                 prediction_id=prediction.prediction_id,
-                evidence_ids=usable_ids,
+                evidence_ids=lat_ids,
+                state=PredictionState.CONTRADICTS,
+                explanation="Latency stayed within baseline thresholds.",
+                is_contradiction=True,
+            )
+        fault_obs, _, _ = inspect_status_observations(
+            usable,
+            (*HTTP_429_CODES, *HTTP_5XX_CODES, *HTTP_AUTH_CODES),
+            boolean_keys=("rate_limited",),
+        )
+        if fault_obs is True:
+            return PredictionResult(
+                hypothesis_id=hypothesis.id,
+                prediction_id=prediction.prediction_id,
+                evidence_ids=lat_ids,
                 state=PredictionState.NEUTRAL,
                 explanation="Latency is elevated alongside HTTP errors, so pure latency-without-errors is nondiscriminating.",
             )
         return PredictionResult(
             hypothesis_id=hypothesis.id,
             prediction_id=prediction.prediction_id,
-            evidence_ids=usable_ids,
-            state=PredictionState.CONTRADICTS,
-            explanation="Latency stayed within baseline thresholds.",
-            is_contradiction=True,
+            evidence_ids=lat_ids,
+            state=PredictionState.SUPPORTS,
+            explanation="Elevated API latency (p95/p99) observed with no HTTP error responses.",
         )
 
     if sig == "relevant_change_present":
         change_evs = [e for e in usable if e.provenance.get("tool_name") == "get_recent_changes"]
         if not change_evs:
             return unknown_result("Change history unavailable.", "recent_changes unavailable")
-        relevant_found = False
-        unrelated_found = False
-        for ev in change_evs:
-            changes = ev.redacted_value.get("changes") or []
-            if not changes:
-                continue
-            for ch in changes:
-                if not isinstance(ch, dict):
-                    continue
-                if ch.get("affects_target_path") is True or ch.get("relevant") is True:
-                    relevant_found = True
-                elif ch.get("affects_target_path") is False or str(ch.get("scope", "")).lower() in {"ui_only", "dashboard_styling", "docs", "unrelated"}:
-                    unrelated_found = True
-        if relevant_found:
+        ch_state, ch_ids, ch_reason = inspect_changes(change_evs)
+        if ch_state == "relevant":
             return PredictionResult(
                 hypothesis_id=hypothesis.id,
                 prediction_id=prediction.prediction_id,
-                evidence_ids=[e.id for e in change_evs],
+                evidence_ids=ch_ids,
                 state=PredictionState.SUPPORTS,
                 explanation="Recent change explicitly touches the affected API path or config (temporal proximity alone does not confirm causation).",
             )
-        if unrelated_found:
+        if ch_state == "unrelated":
             return PredictionResult(
                 hypothesis_id=hypothesis.id,
                 prediction_id=prediction.prediction_id,
-                evidence_ids=[e.id for e in change_evs],
+                evidence_ids=ch_ids,
                 state=PredictionState.CONTRADICTS,
                 explanation="Recent deployment touches only unrelated components (coincidental change, not on affected path).",
                 is_contradiction=True,
@@ -773,9 +608,10 @@ def _evaluate_prediction(
         return PredictionResult(
             hypothesis_id=hypothesis.id,
             prediction_id=prediction.prediction_id,
-            evidence_ids=[e.id for e in change_evs],
-            state=PredictionState.NEUTRAL,
-            explanation="No decisive relevant or unrelated change classification present.",
+            evidence_ids=ch_ids,
+            state=PredictionState.UNKNOWN,
+            explanation="Recent change metadata lacked valid scope/relevance fields.",
+            uncertainty_reason=ch_reason or "no decisive change metadata",
         )
 
     if sig == "confirmed_dependency_path":
@@ -1235,6 +1071,15 @@ def evaluate_collected_evidence(
             "HTTP 429 throttling observed, but quota history is unavailable/withdrawn; no quota-reduction claim is made."
         )
 
+    # Surface unseen/unmatched HTTP error status codes explicitly without force-fitting 429/quota logic.
+    all_usable = [e for e in bundle.evidence if is_evidence_usable(e)]
+    present_codes = inspect_status_codes_present(all_usable)
+    unmatched_codes = sorted(c for c in present_codes if c >= 400 and c not in KNOWN_API_FAULT_CODES)
+    if unmatched_codes:
+        warnings.append(
+            f"Observed unmatched HTTP status code(s) {unmatched_codes}; keeping open alternative active without force-fitting listed mechanisms."
+        )
+
     causal_edges = _build_candidate_causal_edges(incident, hyps, prediction_results, bundle)
     explained, unexplained = _classify_symptoms(incident, hyps, prediction_results, bundle)
     missing_linked = _link_missing_evidence_to_hypotheses(bundle.missing_evidence, hyps)
@@ -1290,6 +1135,7 @@ def evaluate_collected_evidence(
             "read_only": True,
             "writes_executed": 0,
             "graph_snapshot_id": bundle.dependency_graph.graph_snapshot_id if bundle.dependency_graph else None,
+            "unmatched_status_codes": unmatched_codes,
             "note": "Central Relay proof gate owns source validity, temporal order, mechanism, alternatives, and final confidence.",
         },
     )
