@@ -15,7 +15,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from .contracts import LABELS, TOOLS, Bundle
+from .analytics import start_batch
+from .connectors import ExternalReader
+from .contracts import Alert, LABELS, TOOLS, Bundle
 from .graph import investigate
 from .model import GeminiAdapter
 from .live import Line, FAULTS, env_key, DEFAULT_MODEL
@@ -133,7 +135,15 @@ async def execute(bundle, use_model, source):
     if slots.locked():
         raise HTTPException(429, "Investigation capacity reached. Please retry.")
     async with slots:
-        model = GeminiAdapter(api_key=key, model=os.getenv("GEMINI_MODEL") or DEFAULT_MODEL, timeout_seconds=6) if key else None
+        model = (
+            GeminiAdapter(
+                api_key=key,
+                model=os.getenv("GEMINI_MODEL") or DEFAULT_MODEL,
+                timeout_seconds=6,
+            )
+            if key
+            else None
+        )
         r = await investigate(bundle.alert, bundle, model=model)
         r["source"] = source
         return await asyncio.to_thread(save, r)
@@ -152,6 +162,24 @@ async def inspect(bundle: Bundle, gemini: bool = False):
     if set(bundle.observations) - set(TOOLS):
         raise HTTPException(422, "Unsupported observation source")
     return await execute(bundle, gemini, "Snapshot")
+
+
+@app.post("/api/analytics")
+async def analytics():
+    from tempfile import TemporaryDirectory
+
+    with TemporaryDirectory() as temp:
+        reader = await asyncio.to_thread(start_batch, Path(temp) / "sales.db")
+        return await execute(reader, False, "Sales analytics")
+
+
+@app.post("/api/sources")
+async def sources(alert: Alert):
+    if not os.getenv("RELAY_REST_URL"):
+        raise HTTPException(
+            409, "Configure the read-only REST observation source first."
+        )
+    return await execute(ExternalReader(alert), False, "Connected sources")
 
 
 @app.get("/api/runs")
@@ -191,7 +219,6 @@ def review(run_id: str, body: dict):
     return r
 
 
-
 line = Line()
 
 
@@ -217,7 +244,9 @@ async def inject(body: Control):
     if body.gemini:
         key = env_key()
         if not key or len(key) > 256:
-            raise HTTPException(409, "Set GOOGLE_API_KEY in the repository .env or select Local.")
+            raise HTTPException(
+                409, "Set GOOGLE_API_KEY in the repository .env or select Local."
+            )
     line.start(save)
     try:
         line.inject(body.fault, body.site, body.hide, key)

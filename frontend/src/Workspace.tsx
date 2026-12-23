@@ -60,7 +60,7 @@ const guides: Record<string, string> = {
   burst:
     'Look for HTTP 429 responses as demand climbs above baseline and the unchanged quota. Check that retries have not doubled the traffic.',
   outage:
-    'Check for HTTP 503 responses, failed provider probes and failures affecting other consumers. A single failing client is weaker evidence.',
+    'Check for HTTP 500, 502, 503 or 504 responses, failed provider probes and failures affecting other consumers. A single failing client is weaker evidence.',
   pipeline:
     'Look for missed starts and queued jobs while worker capacity remains stable or grows.',
   schema:
@@ -139,6 +139,7 @@ type Proof = {
   rival: string
   ordered_ids: string[]
   report: {
+    counterfactual?: {status:string; method:string; result:Record<string,unknown>; limitations:string[]}
     root_cause: string | null
     confidence: { status: string; explanation: string }
     dependency_path: string[]
@@ -154,6 +155,9 @@ type Proof = {
   }
 }
 type Result = Summary & {
+  timeline?: {ids:string[]; component:string; role:string; at:string; captured_at:string; delay_ms:number; uncertainty_ms:number; overlaps:string[]; tool:string}[]
+  open_leads?: {title:string; test:string; ids:string[]; status:string}[]
+  audit?: {source?:string; tool:string; status:string}[]
   execution?: Visit[]
   proofs: Proof[]
   missing: string[]
@@ -182,7 +186,7 @@ type Result = Summary & {
     checks: Record<string, string>
   }[]
   stop_reason: string
-  graph: { edges: { source: string; target: string; status: string }[] }
+  graph: { edges: { source: string; target: string; status: string; origin?:string; last_verified_at?:string }[] }
   reviews?: { decision: string; at: string }[]
 }
 type Sim = {
@@ -215,7 +219,7 @@ function fact(ev: Observation, live: boolean) {
     )
   if ('lag_min' in v)
     return (
-      'Tracking lag reached ' +
+      'Freshness lag reached ' +
       n('lag_min') +
       ' min across ' +
       n('affected_updates') +
@@ -230,7 +234,7 @@ function fact(ev: Observation, live: boolean) {
     )
   if ('request_rate' in v)
     return (
-      'Demand rose from ' +
+      'Demand changed from ' +
       n('baseline_request_rate') +
       ' to ' +
       n('request_rate') +
@@ -279,6 +283,7 @@ const labels: Record<string, string> = {
   'customer-notifications': 'Notifications',
 }
 const titles: Record<string, string> = {
+  data_lag: 'Sales dashboard refresh delay',
   tracking_lag: 'Shipment tracking delay',
   missing_scans: 'Missing hub scans',
   eta_delay: 'Delivery estimate delay',
@@ -342,7 +347,7 @@ function Flow({ r }: { r: Result }) {
   return (
     <section className="card flow">
       <div className="line">
-        <h3>Shipment data flow</h3>
+        <h3>Data flow</h3>
         <small>
           <Route />
           Verified dependencies
@@ -439,9 +444,10 @@ function RunView({
   const healthy = r.status === 'False alarm'
   const unresolved = !r.root_causes.length && !healthy
   const delay = r.lag !== null && r.lag > r.alert.threshold_min
+  const sales = r.alert.signal === 'data_lag'
   const stats = [
     {
-      label: 'Tracking lag',
+      label: sales ? 'Refresh lag' : 'Tracking lag',
       value: r.lag == null ? 'Unknown' : r.lag + ' min',
       info: 'Target ≤ ' + r.alert.threshold_min + ' min',
       Icon: Clock3,
@@ -449,7 +455,7 @@ function RunView({
     {
       label: 'Updates affected',
       value: fmt(r.affected_updates),
-      info: 'Tracking records',
+      info: sales ? 'Sales records' : 'Tracking records',
       Icon: Box,
     },
     {
@@ -521,7 +527,7 @@ function RunView({
         ))}
       </div>
       <div className="tabs">
-        {['Diagnosis', 'Evidence', 'Investigation log', 'Review'].map((x) => (
+        {['Diagnosis', 'Evidence', 'Timeline', 'Investigation log', 'Review'].map((x) => (
           <button
             key={x}
             className={tab === x ? 'active' : ''}
@@ -549,6 +555,35 @@ function RunView({
             .filter((v) => v.method === 'fresh_context_adversarial_review')}
         />
       )}
+      {tab === 'Timeline' && (
+        <div className="layout">
+          <section className="card chronology">
+            <h2>Incident timeline</h2>
+            <p>Event time in UTC · Select a reference to inspect the source.</p>
+            {!r.timeline?.length && <p>Run a fresh investigation to reconstruct the event order.</p>}
+            {r.timeline?.map(t => <article key={t.ids.join()}>
+              <time>{new Date(t.at).toISOString().slice(11,23)}</time>
+              <div><strong>{t.role} · {t.component}</strong>
+                <p>{config.tools[t.tool] || t.tool}</p>
+                <small>Captured {fmt(t.delay_ms)} ms later · ±{t.uncertainty_ms} ms</small>
+                {!!t.overlaps.length && <p>Order unresolved with {t.overlaps.join(', ')}</p>}
+              </div><div>{cite(t.ids)}</div>
+            </article>)}
+          </section>
+          <div className="stack">
+            <section className="card">
+              <h3>Dependency paths</h3>
+              {r.graph.edges.map((e,i)=><p key={i}><b>{e.source} → {e.target}</b><br/>
+                {e.origin || 'registry'} · {e.status} {e.last_verified_at && clock(e.last_verified_at)}</p>)}
+              {!r.graph.edges.length && <p>No verified lineage available.</p>}
+            </section>
+            <section className="card">
+              <h3>Read audit</h3>
+              {r.audit?.map((a,i)=><p key={i}>{a.source || r.source} · {config.tools[a.tool] || a.tool} · <b>{a.status}</b></p>)}
+            </section>
+          </div>
+        </div>
+      )}
       {tab === 'Diagnosis' && (
         <>
           <div className="layout">
@@ -569,7 +604,7 @@ function RunView({
                       updates were observed.
                     </p>
                     {cite(
-                      r.trace.find((x) => x.step === 'Validate tracking alert')
+                      r.trace.find((x) => x.step === 'Validate freshness alert')
                         ?.evidence_ids || [],
                     )}
                   </>
@@ -613,12 +648,22 @@ function RunView({
                           ))}
                       </div>
                     ))}
+                    {r.open_leads?.map(l => <p key={l.title}><b>{l.title}</b> {cite(l.ids)} · {l.status}<br/>{l.test}</p>)}
+                    {r.proofs.map(({key,report}) => {
+                      const replay = report.counterfactual
+                      if (!replay) return null
+                      return <details key={key} className="replay"><summary>Isolated check · {key} · {replay.status.toLowerCase()}</summary>
+                        <p>{replay.method.replaceAll('_',' ')}</p>
+                        {Object.entries(replay.result).map(([k,v])=><p key={k}>{k.replaceAll('_',' ')} · <b>{String(v)}</b></p>)}
+                        <small>{replay.limitations.join(' ')}</small>
+                      </details>
+                    })}
                     <div className="impact">
                       <Box />
                       <div>
-                        <strong>Shipment impact</strong>
+                        <strong>{sales ? "Reporting impact" : "Shipment impact"}</strong>
                         <p>
-                          {delay
+                          {sales ? 'Daily sales totals are stale. Source orders remain available for investigation.' : delay
                             ? 'Tracking information is stale. A physical delivery delay has not been established.'
                             : 'The physical delivery status is unknown.'}
                         </p>
@@ -1245,6 +1290,10 @@ export default function Workspace() {
               Only the telemetry generator sees the selected fault. The
               investigator gets an alert and read-only tools.
             </p>
+            <button type="button" className="outline" disabled={!!busy}
+              onClick={() => perform(() => request('analytics', {}), 'Checking the sales pipeline…')}>
+              Run sales analytics demo
+            </button>
             <label>
               Failure scenario
               <select

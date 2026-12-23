@@ -14,6 +14,19 @@ from pydantic import BaseModel, ConfigDict, Field
 from .contracts_stub import Evidence, IncidentContext
 from .evidence_collector import is_evidence_usable
 from .llm import LLMClient, call_structured_with_retry
+from .normalize import (
+    HTTP_429_CODES,
+    HTTP_5XX_CODES,
+    HTTP_AUTH_CODES,
+    KNOWN_API_FAULT_CODES,
+    has_deployment_signal,
+    inspect_latency_elevation,
+    inspect_local_network_or_dns,
+    inspect_retry_amplification,
+    inspect_status_codes_present,
+    inspect_status_observations,
+    inspect_timeout_observation,
+)
 from .playbook import match_scenarios
 from .redaction import frame_untrusted_data
 from .schemas import Hypothesis, LLMUsageRecord, Prediction
@@ -28,15 +41,20 @@ class _LLMHypothesisBatch(BaseModel):
 
 
 def _extract_signal_flags(incident: IncidentContext, evidence: list[Evidence]) -> dict[str, Any]:
-    """Summarize observable signal cues strictly to choose candidate hypotheses."""
+    """Summarize observable signal cues using shared strict helpers from `normalize.py`.
+
+    Selection and analysis share the exact same parsers and threshold constants
+    so they cannot disagree (including HTTP 504, aliases, bool rejection, and
+    unseen status codes).
+    """
     symptom_text = " ".join(
         f"{s.get('type', '')} {s.get('symptom_type', '')} {s.get('description', '')}"
         for s in incident.symptoms
     ).lower()
 
-    flags = {
+    flags: dict[str, Any] = {
         "has_429": "429" in symptom_text or "rate limit" in symptom_text or "throttl" in symptom_text or "quota" in symptom_text,
-        "has_500_503": "500" in symptom_text or "503" in symptom_text or "502" in symptom_text or "504" in symptom_text or "unavailable" in symptom_text or "server error" in symptom_text,
+        "has_5xx": "500" in symptom_text or "503" in symptom_text or "502" in symptom_text or "504" in symptom_text or "unavailable" in symptom_text or "server error" in symptom_text,
         "has_timeout": "timeout" in symptom_text or "timed out" in symptom_text or "deadline" in symptom_text,
         "has_latency": "latency" in symptom_text or "slow" in symptom_text or "p95" in symptom_text or "p99" in symptom_text,
         "has_auth": "401" in symptom_text or "403" in symptom_text or "unauthorized" in symptom_text or "forbidden" in symptom_text or "auth" in symptom_text or "permission" in symptom_text,
@@ -44,46 +62,35 @@ def _extract_signal_flags(incident: IncidentContext, evidence: list[Evidence]) -
         "has_dns_net": "dns" in symptom_text or "nxdomain" in symptom_text or "network" in symptom_text or "connection" in symptom_text or "tls" in symptom_text or "unreachable" in symptom_text,
         "has_deploy": False,
         "has_dependency": "dependency" in symptom_text or "upstream" in symptom_text,
+        "unmatched_codes": [],
     }
 
-    for ev in evidence:
-        if not is_evidence_usable(ev):
-            continue
-        data = ev.redacted_value or {}
-        counts = data.get("status_counts") or {}
-        status_code = data.get("status_code")
-        if _count_for(counts, "429") > 0 or status_code == 429 or data.get("rate_limited"):
+    usable = [ev for ev in evidence if is_evidence_usable(ev)]
+    if usable:
+        present_codes = inspect_status_codes_present(usable)
+        if inspect_status_observations(usable, HTTP_429_CODES, boolean_keys=("rate_limited",))[0] is True:
             flags["has_429"] = True
-        if _count_for(counts, "500") > 0 or _count_for(counts, "503") > 0 or _count_for(counts, "502") > 0 or status_code in (500, 502, 503):
-            flags["has_500_503"] = True
-        if _count_for(counts, "401") > 0 or _count_for(counts, "403") > 0 or status_code in (401, 403):
+        if present_codes & set(HTTP_5XX_CODES):
+            flags["has_5xx"] = True
+        if present_codes & set(HTTP_AUTH_CODES):
             flags["has_auth"] = True
-        if data.get("timeout_rate", 0) or data.get("timeouts", 0) or data.get("error_type") in ("timeout", "connect_timeout", "read_timeout"):
+        unmatched = sorted(c for c in present_codes if c >= 400 and c not in KNOWN_API_FAULT_CODES)
+        flags["unmatched_codes"] = unmatched
+
+        if inspect_timeout_observation(usable)[0] is True:
             flags["has_timeout"] = True
-        if data.get("high_latency") or (
-            isinstance(data.get("latency_p95_ms"), (int, float))
-            and isinstance(data.get("baseline_latency_p95_ms"), (int, float))
-            and data["baseline_latency_p95_ms"] > 0
-            and data["latency_p95_ms"] > data["baseline_latency_p95_ms"] * 1.5
-        ):
+        if inspect_latency_elevation(usable)[0] is True:
             flags["has_latency"] = True
-        if (data.get("retry_amplification_ratio", 0) or 0) > 1.5 or (data.get("retries_per_request", 0) or 0) > 1.5 or data.get("retry_storm"):
+        if inspect_retry_amplification(usable)[0] is True:
             flags["has_retry"] = True
-        if data.get("dns_error") or data.get("connection_refused") or data.get("tls_error") or data.get("network_error"):
+        if inspect_local_network_or_dns(usable)[0] is True:
             flags["has_dns_net"] = True
-        if data.get("changes") or data.get("deployment_id") or data.get("recent_deployment"):
+        if has_deployment_signal(usable):
             flags["has_deploy"] = True
 
     matched = match_scenarios(symptom_text)
     flags["matched_scenarios"] = [s.scenario_id for s in matched]
     return flags
-
-
-def _count_for(counts: Any, code: str) -> int:
-    if not isinstance(counts, dict):
-        return 0
-    val = counts.get(code, counts.get(int(code) if code.isdigit() else code, 0))
-    return int(val) if isinstance(val, (int, float)) else 0
 
 
 def _make_hypothesis(
@@ -455,7 +462,7 @@ def _select_categories(flags: dict[str, Any]) -> list[str]:
         add("provider_auth_issue")
         if flags["has_deploy"]:
             add("deployment_regression")
-    if flags["has_500_503"]:
+    if flags["has_5xx"]:
         add("provider_outage")
         add("local_network_dns")
         add("external_dependency")

@@ -1,0 +1,947 @@
+{
+  "id": "INC-AA855E081C",
+  "created_at": "2026-12-23T15:22:04.953732+00:00",
+  "alert": {
+    "alert_id": "sales-e3b7b270",
+    "site": "LAB",
+    "run": "sales-a1039a24",
+    "observed_at": "2026-12-23T15:22:04.574190Z",
+    "signal": "data_lag",
+    "threshold_min": 5,
+    "component": "sales-dashboard"
+  },
+  "manifest": {
+    "workflow": "relay-2.0",
+    "code_sha256": "f5e67eb52ed2f92ccc86d5b36fd4bb879101809447ea71114f522596bfb4a967",
+    "package_versions": {
+      "langgraph": "0.4.5",
+      "fastapi": "0.141.1",
+      "networkx": "3.5",
+      "pydantic": "2.11.7",
+      "httpx": "0.28.1",
+      "psycopg": "3.3.6"
+    },
+    "lock_sha256": "7246db593cdf8388d2a189767c99cee2f0e7d49c9c4e238381d002fcf797fd9f",
+    "prompt_source_sha256": "bc829c16445df9f525ca6629f6d48f80779f06afaeb069ee5ca6788d48df002d",
+    "snapshot_sha256": "affee88f8f2f26c78de5bf97222c081250a54de6578607a8c78c85e7bbd1dcca",
+    "topology_sha256": "17d66e6d0fe3f84625fff2e58f74504a5e104a280a9a5063b1d1e33173f0f29c",
+    "config_sha256": "3a4947cea0759f5f97000f1921f04b07a4ae23adfab1aef66b6a176fb8573fdb",
+    "connector": "AnalyticsReader",
+    "max_calls": 20,
+    "seed": null,
+    "limits": {
+      "rounds": 5,
+      "concurrency": 4,
+      "deadline_s": 60.0,
+      "model_calls": 2
+    },
+    "tools_read_only": true,
+    "external_services": []
+  },
+  "timeline": [
+    {
+      "ids": [
+        "E03"
+      ],
+      "component": "sales-lineage",
+      "role": "Topology",
+      "tool": "get_dependencies",
+      "at": "2026-12-23T15:22:04.461389+00:00",
+      "captured_at": "2026-12-23T15:22:04.926167+00:00",
+      "delay_ms": 465,
+      "uncertainty_ms": 0,
+      "overlaps": [
+        "E05",
+        "E06"
+      ]
+    },
+    {
+      "ids": [
+        "E05"
+      ],
+      "component": "orders",
+      "role": "Cause",
+      "tool": "get_schema_diff",
+      "at": "2026-12-23T15:22:04.461389+00:00",
+      "captured_at": "2026-12-23T15:22:04.937785+00:00",
+      "delay_ms": 476,
+      "uncertainty_ms": 0,
+      "overlaps": [
+        "E03",
+        "E06"
+      ]
+    },
+    {
+      "ids": [
+        "E06"
+      ],
+      "component": "orders",
+      "role": "Observation",
+      "tool": "get_quality_checks",
+      "at": "2026-12-23T15:22:04.461389+00:00",
+      "captured_at": "2026-12-23T15:22:04.944855+00:00",
+      "delay_ms": 483,
+      "uncertainty_ms": 0,
+      "overlaps": [
+        "E03",
+        "E05"
+      ]
+    },
+    {
+      "ids": [
+        "E04"
+      ],
+      "component": "sales-transform",
+      "role": "Symptom",
+      "tool": "get_recent_errors",
+      "at": "2026-12-23T15:22:04.545790+00:00",
+      "captured_at": "2026-12-23T15:22:04.928181+00:00",
+      "delay_ms": 382,
+      "uncertainty_ms": 0,
+      "overlaps": []
+    },
+    {
+      "ids": [
+        "E01"
+      ],
+      "component": "sales-dashboard",
+      "role": "Impact",
+      "tool": "get_metrics",
+      "at": "2026-12-23T15:22:04.572178+00:00",
+      "captured_at": "2026-12-23T15:22:04.918171+00:00",
+      "delay_ms": 346,
+      "uncertainty_ms": 0,
+      "overlaps": [
+        "E02"
+      ]
+    },
+    {
+      "ids": [
+        "E02"
+      ],
+      "component": "batch-monitor",
+      "role": "Control",
+      "tool": "compare_runs",
+      "at": "2026-12-23T15:22:04.572178+00:00",
+      "captured_at": "2026-12-23T15:22:04.921972+00:00",
+      "delay_ms": 350,
+      "uncertainty_ms": 0,
+      "overlaps": [
+        "E01"
+      ]
+    }
+  ],
+  "open_leads": [],
+  "audit": [
+    {
+      "tool": "get_metrics",
+      "operation": "read",
+      "at": "2026-12-23T15:22:04.908051+00:00",
+      "status": "available",
+      "source": "SQLite \u00b7 mode=ro",
+      "evidence_id": "E01",
+      "normalized_status": "ok"
+    },
+    {
+      "tool": "compare_runs",
+      "operation": "read",
+      "at": "2026-12-23T15:22:04.918171+00:00",
+      "status": "available",
+      "source": "SQLite \u00b7 mode=ro",
+      "evidence_id": "E02",
+      "normalized_status": "ok"
+    },
+    {
+      "tool": "get_dependencies",
+      "operation": "read",
+      "at": "2026-12-23T15:22:04.921972+00:00",
+      "status": "available",
+      "source": "SQLite \u00b7 mode=ro",
+      "evidence_id": "E03",
+      "normalized_status": "ok"
+    },
+    {
+      "tool": "get_recent_errors",
+      "operation": "read",
+      "at": "2026-12-23T15:22:04.926167+00:00",
+      "status": "available",
+      "source": "SQLite \u00b7 mode=ro",
+      "evidence_id": "E04",
+      "normalized_status": "ok"
+    },
+    {
+      "tool": "get_schema_diff",
+      "operation": "read",
+      "at": "2026-12-23T15:22:04.937785+00:00",
+      "status": "available",
+      "source": "SQLite \u00b7 mode=ro",
+      "evidence_id": "E05",
+      "normalized_status": "ok"
+    },
+    {
+      "tool": "get_quality_checks",
+      "operation": "read",
+      "at": "2026-12-23T15:22:04.942843+00:00",
+      "status": "available",
+      "source": "SQLite \u00b7 mode=ro",
+      "evidence_id": "E06",
+      "normalized_status": "ok"
+    }
+  ],
+  "triage": "incident",
+  "severity": "Critical",
+  "severity_basis": {
+    "component": "sales-dashboard",
+    "component_criticality": "standard",
+    "downstream_dependencies": [],
+    "downstream_count": 0,
+    "lag_min": 18,
+    "sla_target_min": 5,
+    "lag_ratio": 3.6,
+    "affected_updates": 500,
+    "rule": "affected_updates >= 1000 or lag_min >= 3x SLA target",
+    "summary": "Critical: sales-dashboard lag 18 min vs 5 min SLA (500 affected updates, 0 downstream dependencies)"
+  },
+  "status": "Supported",
+  "lag": 18,
+  "affected_updates": 500,
+  "graph": {
+    "nodes": [
+      "orders",
+      "sales-dashboard",
+      "sales-transform"
+    ],
+    "edges": [
+      {
+        "source": "orders",
+        "target": "sales-transform",
+        "status": "confirmed",
+        "origin": "trace",
+        "last_verified_at": "2026-12-23T15:22:04.461389+00:00",
+        "confidence": "observed",
+        "source_evidence_ids": [
+          "E03"
+        ]
+      },
+      {
+        "source": "sales-transform",
+        "target": "sales-dashboard",
+        "status": "confirmed",
+        "origin": "trace",
+        "last_verified_at": "2026-12-23T15:22:04.461389+00:00",
+        "confidence": "observed",
+        "source_evidence_ids": [
+          "E03"
+        ]
+      }
+    ]
+  },
+  "failure_domains": [
+    "Schema"
+  ],
+  "root_causes": [
+    "A required field was removed"
+  ],
+  "unexplained": [],
+  "hypotheses": [
+    {
+      "key": "schema",
+      "title": "A required field was removed",
+      "rival": "Missing values in individual scans",
+      "state": "candidate",
+      "checks": {
+        "get_schema_diff": "SUPPORTS",
+        "get_quality_checks": "SUPPORTS"
+      }
+    },
+    {
+      "key": "pipeline",
+      "title": "The scheduled scan import missed its start",
+      "rival": "Insufficient worker capacity",
+      "state": "contradicted",
+      "checks": {
+        "get_pipeline_history": "UNKNOWN",
+        "get_infrastructure": "UNKNOWN"
+      }
+    },
+    {
+      "key": "capacity",
+      "title": "A reduction in worker capacity left scans queued",
+      "rival": "Missed scheduler start",
+      "state": "contradicted",
+      "checks": {
+        "get_infrastructure": "UNKNOWN",
+        "get_pipeline_history": "UNKNOWN"
+      }
+    },
+    {
+      "key": "code",
+      "title": "A release regression crashed scan workers",
+      "rival": "Existing defect or insufficient workers",
+      "state": "contradicted",
+      "checks": {
+        "get_recent_changes": "UNKNOWN",
+        "get_code_health": "UNKNOWN",
+        "get_infrastructure": "UNKNOWN"
+      }
+    }
+  ],
+  "proofs": [
+    {
+      "key": "schema",
+      "title": "A required field was removed",
+      "signal": "missing_fields",
+      "effect": "Records failed contract validation",
+      "domain": "Schema",
+      "rival": "Missing values in individual scans",
+      "ordered_ids": [
+        "E05",
+        "E04",
+        "E01"
+      ],
+      "checks": {
+        "get_schema_diff": "SUPPORTS",
+        "get_quality_checks": "SUPPORTS"
+      },
+      "report": {
+        "incident_id": "INC-AA855E081C",
+        "failure_domain": "Schema",
+        "status": "supported",
+        "root_cause": "A required field was removed",
+        "confidence": {
+          "status": "supported/moderate",
+          "score": null,
+          "explanation": "Mandatory proof gates pass and the cause is supported; noncritical evidence gaps remain."
+        },
+        "evidence": [
+          {
+            "id": "E05",
+            "role": "root_cause",
+            "state": "SUPPORTS"
+          },
+          {
+            "id": "E06",
+            "role": "root_cause",
+            "state": "SUPPORTS"
+          },
+          {
+            "id": "E04",
+            "role": "root_cause",
+            "state": "SUPPORTS"
+          },
+          {
+            "id": "E01",
+            "role": "root_cause",
+            "state": "SUPPORTS"
+          },
+          {
+            "id": "E02",
+            "role": "root_cause",
+            "state": "SUPPORTS"
+          },
+          {
+            "id": "E03",
+            "role": "root_cause",
+            "state": "SUPPORTS"
+          }
+        ],
+        "causal_chain": [
+          "A required field was removed",
+          "Records failed contract validation. Data freshness exceeded the target."
+        ],
+        "dependency_path": [
+          "orders",
+          "sales-transform",
+          "sales-dashboard"
+        ],
+        "proof_gates": {
+          "source_validity": "PASS",
+          "temporal_consistency": "PASS",
+          "causal_mechanism": "PASS",
+          "rival_explanations": "PASS",
+          "passed_gates": [
+            "SOURCE_VALIDITY",
+            "TEMPORAL_CONSISTENCY",
+            "CAUSAL_MECHANISM",
+            "RIVAL_EXPLANATIONS"
+          ],
+          "failed_gates": [],
+          "unresolved_questions": [],
+          "supporting_evidence_ids": [
+            "E05",
+            "E06",
+            "E04",
+            "E01",
+            "E02",
+            "E03"
+          ],
+          "contradicting_evidence_ids": [],
+          "final_gate_status": "PASS"
+        },
+        "verification": {
+          "performed": true,
+          "method": "deterministic_offline_verification",
+          "status": "completed",
+          "supporting_evidence_ids": [],
+          "contradicting_evidence_ids": [],
+          "missing_evidence": [],
+          "unsupported_claims": [],
+          "rejected_rival_claims": [],
+          "temporal_inconsistencies": [],
+          "alternative_hypotheses": [],
+          "recommended_checks": [],
+          "warnings": []
+        },
+        "counterfactual": {
+          "status": "PERFORMED",
+          "method": "schema_synthetic_pair",
+          "hypothesis_tested": "A required field was removed",
+          "evidence_ids": [
+            "E05",
+            "E06",
+            "E04",
+            "E01",
+            "E02",
+            "E03"
+          ],
+          "result": {
+            "reproduced_mechanism": true,
+            "control": 2,
+            "changed": "missing column"
+          },
+          "coverage": "synthetic_isolated_fixture",
+          "limitations": [
+            "Fixed local example only. Cannot establish incident causation."
+          ],
+          "live_corroboration_status": "unverified"
+        },
+        "rival_causes": [],
+        "missing_evidence": [],
+        "invalid_citations": [],
+        "warnings": [],
+        "writes_executed": 0,
+        "evidence_certificate": {
+          "certificate_id": "CERT-INC-AA855E081C",
+          "incident_id": "INC-AA855E081C",
+          "evidence_ids": [
+            "E05",
+            "E06",
+            "E04",
+            "E01",
+            "E02",
+            "E03"
+          ],
+          "claims": [
+            {
+              "claim": "A required field was removed",
+              "evidence_ids": [
+                "E05",
+                "E06",
+                "E04",
+                "E01",
+                "E02",
+                "E03"
+              ]
+            }
+          ],
+          "issued_at": "2026-12-23T15:22:04.944855Z"
+        }
+      }
+    }
+  ],
+  "api_analysis": {},
+  "missing": [],
+  "warnings": [],
+  "stop_reason": "No additional discriminating checks",
+  "trace": [
+    {
+      "step": "Read 4 sources",
+      "detail": "Tracking service metrics, Independent scan monitor, Shipment data lineage, Processing errors",
+      "elapsed_ms": 15.0,
+      "evidence_ids": [
+        "E01",
+        "E02",
+        "E03",
+        "E04"
+      ]
+    },
+    {
+      "step": "Validate freshness alert",
+      "detail": "incident \u00b7 Critical \u00b7 lag 18 min \u00b7 independent check 18 min \u00b7 target 5 min",
+      "elapsed_ms": 15.0,
+      "evidence_ids": [
+        "E01",
+        "E02"
+      ]
+    },
+    {
+      "step": "Generate competing explanations",
+      "detail": "A required field was removed \u00b7 The scheduled scan import missed its start \u00b7 A reduction in worker capacity left scans queued \u00b7 A release regression crashed scan workers \u00b7 Other mechanism",
+      "elapsed_ms": 15.0,
+      "evidence_ids": []
+    },
+    {
+      "step": "Plan next checks",
+      "detail": "Ranked by alternatives separated, reliability and cost. Scan contract changes, Scan quality",
+      "elapsed_ms": 15.0,
+      "evidence_ids": []
+    },
+    {
+      "step": "Read 2 sources",
+      "detail": "Scan contract changes, Scan quality",
+      "elapsed_ms": 31.0,
+      "evidence_ids": [
+        "E05",
+        "E06"
+      ]
+    },
+    {
+      "step": "Reassess alternatives",
+      "detail": "schema \u00b7 candidate, pipeline \u00b7 contradicted, capacity \u00b7 contradicted, code \u00b7 contradicted",
+      "elapsed_ms": 31.0,
+      "evidence_ids": []
+    },
+    {
+      "step": "Verify schema",
+      "detail": "supported/moderate \u00b7 Mandatory proof gates pass and the cause is supported; noncritical evidence gaps remain.",
+      "elapsed_ms": 47.0,
+      "evidence_ids": [
+        "E05",
+        "E04",
+        "E01"
+      ]
+    },
+    {
+      "step": "Publish diagnosis",
+      "detail": "Supported \u00b7 No additional discriminating checks",
+      "elapsed_ms": 47.0,
+      "evidence_ids": []
+    }
+  ],
+  "tools": [
+    {
+      "tool": "get_metrics",
+      "label": "Tracking service metrics",
+      "round": 1,
+      "score": null,
+      "evidence_id": "E01",
+      "status": "ok",
+      "ms": 15.0
+    },
+    {
+      "tool": "compare_runs",
+      "label": "Independent scan monitor",
+      "round": 1,
+      "score": null,
+      "evidence_id": "E02",
+      "status": "ok",
+      "ms": 0.0
+    },
+    {
+      "tool": "get_dependencies",
+      "label": "Shipment data lineage",
+      "round": 1,
+      "score": null,
+      "evidence_id": "E03",
+      "status": "ok",
+      "ms": 0.0
+    },
+    {
+      "tool": "get_recent_errors",
+      "label": "Processing errors",
+      "round": 1,
+      "score": null,
+      "evidence_id": "E04",
+      "status": "ok",
+      "ms": 0.0
+    },
+    {
+      "tool": "get_schema_diff",
+      "label": "Scan contract changes",
+      "round": 2,
+      "score": 0.833,
+      "evidence_id": "E05",
+      "status": "ok",
+      "ms": 0.0
+    },
+    {
+      "tool": "get_quality_checks",
+      "label": "Scan quality",
+      "round": 2,
+      "score": 0.833,
+      "evidence_id": "E06",
+      "status": "ok",
+      "ms": 0.0
+    }
+  ],
+  "plan": {
+    "hypotheses": [],
+    "tools": []
+  },
+  "evidence": [
+    {
+      "id": "E03",
+      "source_ref": "get_dependencies/2f4ba274ca52",
+      "component": "sales-lineage",
+      "run": "sales-a1039a24",
+      "time_window": {
+        "start": "2026-12-23T14:52:04.574190+00:00",
+        "end": "2026-12-23T15:22:04.574190+00:00"
+      },
+      "event_time": "2026-12-23T15:22:04.461389Z",
+      "captured_at": "2026-12-23T15:22:04.926167Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "redacted_value": {
+        "nodes": [
+          "orders",
+          "sales-dashboard",
+          "sales-transform"
+        ],
+        "edges": [
+          {
+            "source": "orders",
+            "target": "sales-transform",
+            "status": "confirmed",
+            "origin": "trace",
+            "last_verified_at": "2026-12-23T15:22:04.461389+00:00",
+            "confidence": "observed",
+            "source_evidence_ids": [
+              "E03"
+            ]
+          },
+          {
+            "source": "sales-transform",
+            "target": "sales-dashboard",
+            "status": "confirmed",
+            "origin": "trace",
+            "last_verified_at": "2026-12-23T15:22:04.461389+00:00",
+            "confidence": "observed",
+            "source_evidence_ids": [
+              "E03"
+            ]
+          }
+        ]
+      },
+      "provenance": {
+        "site": "LAB",
+        "clock_uncertainty_ms": 0,
+        "source_id": "2f4ba274ca52",
+        "tool_name": "get_dependencies",
+        "original_event_time": "2026-12-23T15:22:04.461389+00:00",
+        "original_captured_at": "2026-12-23T15:22:04.926167+00:00",
+        "untrusted_content": true,
+        "incident_id": "INC-AA855E081C"
+      },
+      "label": "Shipment data lineage"
+    },
+    {
+      "id": "E05",
+      "source_ref": "get_schema_diff/1749c281f4c8",
+      "component": "orders",
+      "run": "sales-a1039a24",
+      "time_window": {
+        "start": "2026-12-23T14:52:04.574190+00:00",
+        "end": "2026-12-23T15:22:04.574190+00:00"
+      },
+      "event_time": "2026-12-23T15:22:04.461389Z",
+      "captured_at": "2026-12-23T15:22:04.937785Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "redacted_value": {
+        "removed_required_fields": 1,
+        "incompatible_changes": 1
+      },
+      "provenance": {
+        "site": "LAB",
+        "clock_uncertainty_ms": 0,
+        "source_id": "1749c281f4c8",
+        "tool_name": "get_schema_diff",
+        "original_event_time": "2026-12-23T15:22:04.461389+00:00",
+        "original_captured_at": "2026-12-23T15:22:04.937785+00:00",
+        "untrusted_content": true,
+        "incident_id": "INC-AA855E081C"
+      },
+      "label": "Scan contract changes"
+    },
+    {
+      "id": "E06",
+      "source_ref": "get_quality_checks/995427ce947a",
+      "component": "orders",
+      "run": "sales-a1039a24",
+      "time_window": {
+        "start": "2026-12-23T14:52:04.574190+00:00",
+        "end": "2026-12-23T15:22:04.574190+00:00"
+      },
+      "event_time": "2026-12-23T15:22:04.461389Z",
+      "captured_at": "2026-12-23T15:22:04.944855Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "redacted_value": {
+        "missing_scan_ids": 0
+      },
+      "provenance": {
+        "site": "LAB",
+        "clock_uncertainty_ms": 0,
+        "source_id": "995427ce947a",
+        "tool_name": "get_quality_checks",
+        "original_event_time": "2026-12-23T15:22:04.461389+00:00",
+        "original_captured_at": "2026-12-23T15:22:04.944855+00:00",
+        "untrusted_content": true,
+        "incident_id": "INC-AA855E081C"
+      },
+      "label": "Scan quality"
+    },
+    {
+      "id": "E04",
+      "source_ref": "get_recent_errors/2021b6f24821",
+      "component": "sales-transform",
+      "run": "sales-a1039a24",
+      "time_window": {
+        "start": "2026-12-23T14:52:04.574190+00:00",
+        "end": "2026-12-23T15:22:04.574190+00:00"
+      },
+      "event_time": "2026-12-23T15:22:04.545790Z",
+      "captured_at": "2026-12-23T15:22:04.928181Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "redacted_value": {
+        "crashes": 0,
+        "rejected_auth": 0,
+        "cloud_timeouts": 0,
+        "service_errors": 0,
+        "evictions": 0,
+        "throttled": 0,
+        "missing_fields": 1,
+        "invalid_records": 0,
+        "stalled_runs": 0,
+        "query_errors": 0
+      },
+      "provenance": {
+        "site": "LAB",
+        "clock_uncertainty_ms": 0,
+        "source_id": "2021b6f24821",
+        "tool_name": "get_recent_errors",
+        "original_event_time": "2026-12-23T15:22:04.545790+00:00",
+        "original_captured_at": "2026-12-23T15:22:04.928181+00:00",
+        "untrusted_content": true,
+        "incident_id": "INC-AA855E081C"
+      },
+      "label": "Processing errors"
+    },
+    {
+      "id": "E01",
+      "source_ref": "get_metrics/bd096135231c",
+      "component": "sales-dashboard",
+      "run": "sales-a1039a24",
+      "time_window": {
+        "start": "2026-12-23T14:52:04.574190+00:00",
+        "end": "2026-12-23T15:22:04.574190+00:00"
+      },
+      "event_time": "2026-12-23T15:22:04.572178Z",
+      "captured_at": "2026-12-23T15:22:04.918171Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "redacted_value": {
+        "lag_min": 18,
+        "affected_updates": 500
+      },
+      "provenance": {
+        "site": "LAB",
+        "clock_uncertainty_ms": 0,
+        "source_id": "bd096135231c",
+        "tool_name": "get_metrics",
+        "original_event_time": "2026-12-23T15:22:04.572178+00:00",
+        "original_captured_at": "2026-12-23T15:22:04.918171+00:00",
+        "untrusted_content": true,
+        "incident_id": "INC-AA855E081C"
+      },
+      "label": "Tracking service metrics"
+    },
+    {
+      "id": "E02",
+      "source_ref": "compare_runs/040adf0ea8d2",
+      "component": "batch-monitor",
+      "run": "sales-a1039a24",
+      "time_window": {
+        "start": "2026-12-23T14:52:04.574190+00:00",
+        "end": "2026-12-23T15:22:04.574190+00:00"
+      },
+      "event_time": "2026-12-23T15:22:04.572178Z",
+      "captured_at": "2026-12-23T15:22:04.921972Z",
+      "freshness": "fresh",
+      "availability": "available",
+      "coverage": "complete",
+      "redacted_value": {
+        "independent_lag_min": 18
+      },
+      "provenance": {
+        "site": "LAB",
+        "clock_uncertainty_ms": 0,
+        "source_id": "040adf0ea8d2",
+        "tool_name": "compare_runs",
+        "original_event_time": "2026-12-23T15:22:04.572178+00:00",
+        "original_captured_at": "2026-12-23T15:22:04.921972+00:00",
+        "untrusted_content": true,
+        "incident_id": "INC-AA855E081C"
+      },
+      "label": "Independent scan monitor"
+    }
+  ],
+  "usage": {
+    "rounds": 2,
+    "elapsed_ms": 47.0,
+    "tool_calls": 6,
+    "max_calls": 20,
+    "model_calls": 0,
+    "models": [],
+    "mode": "Offline",
+    "tokens": 0,
+    "retries": 0,
+    "timeouts": 0
+  },
+  "execution": [
+    {
+      "node": "observe",
+      "start_ms": 0.0,
+      "status": "done",
+      "ms": 15.0,
+      "steps": [
+        {
+          "step": "Read 4 sources",
+          "detail": "Tracking service metrics, Independent scan monitor, Shipment data lineage, Processing errors",
+          "elapsed_ms": 15.0,
+          "evidence_ids": [
+            "E01",
+            "E02",
+            "E03",
+            "E04"
+          ]
+        }
+      ],
+      "models": []
+    },
+    {
+      "node": "classify",
+      "start_ms": 15.0,
+      "status": "done",
+      "ms": 0.0,
+      "steps": [
+        {
+          "step": "Validate freshness alert",
+          "detail": "incident \u00b7 Critical \u00b7 lag 18 min \u00b7 independent check 18 min \u00b7 target 5 min",
+          "elapsed_ms": 15.0,
+          "evidence_ids": [
+            "E01",
+            "E02"
+          ]
+        }
+      ],
+      "models": []
+    },
+    {
+      "node": "hypothesize",
+      "start_ms": 15.0,
+      "status": "done",
+      "ms": 0.0,
+      "steps": [
+        {
+          "step": "Generate competing explanations",
+          "detail": "A required field was removed \u00b7 The scheduled scan import missed its start \u00b7 A reduction in worker capacity left scans queued \u00b7 A release regression crashed scan workers \u00b7 Other mechanism",
+          "elapsed_ms": 15.0,
+          "evidence_ids": []
+        }
+      ],
+      "models": []
+    },
+    {
+      "node": "plan",
+      "start_ms": 15.0,
+      "status": "done",
+      "ms": 0.0,
+      "steps": [
+        {
+          "step": "Plan next checks",
+          "detail": "Ranked by alternatives separated, reliability and cost. Scan contract changes, Scan quality",
+          "elapsed_ms": 15.0,
+          "evidence_ids": []
+        }
+      ],
+      "models": []
+    },
+    {
+      "node": "collect",
+      "start_ms": 31.0,
+      "status": "done",
+      "ms": 0.0,
+      "steps": [
+        {
+          "step": "Read 2 sources",
+          "detail": "Scan contract changes, Scan quality",
+          "elapsed_ms": 31.0,
+          "evidence_ids": [
+            "E05",
+            "E06"
+          ]
+        }
+      ],
+      "models": []
+    },
+    {
+      "node": "plan",
+      "start_ms": 31.0,
+      "status": "done",
+      "ms": 0.0,
+      "steps": [
+        {
+          "step": "Reassess alternatives",
+          "detail": "schema \u00b7 candidate, pipeline \u00b7 contradicted, capacity \u00b7 contradicted, code \u00b7 contradicted",
+          "elapsed_ms": 31.0,
+          "evidence_ids": []
+        }
+      ],
+      "models": [],
+      "decision": "No additional discriminating checks"
+    },
+    {
+      "node": "verify",
+      "start_ms": 31.0,
+      "status": "done",
+      "ms": 16.0,
+      "steps": [
+        {
+          "step": "Verify schema",
+          "detail": "supported/moderate \u00b7 Mandatory proof gates pass and the cause is supported; noncritical evidence gaps remain.",
+          "elapsed_ms": 47.0,
+          "evidence_ids": [
+            "E05",
+            "E04",
+            "E01"
+          ]
+        }
+      ],
+      "models": []
+    },
+    {
+      "node": "report",
+      "start_ms": 47.0,
+      "status": "done",
+      "ms": 0.0,
+      "steps": [
+        {
+          "step": "Publish diagnosis",
+          "detail": "Supported \u00b7 No additional discriminating checks",
+          "elapsed_ms": 47.0,
+          "evidence_ids": []
+        }
+      ],
+      "models": []
+    }
+  ],
+  "source": "Sales analytics"
+}

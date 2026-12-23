@@ -20,6 +20,7 @@ from ..failure_modules.api_failure.evidence_collector import is_evidence_usable
 from ..failure_modules.api_failure.redaction import detect_prompt_injection
 from ..investigation.proof_engine.engine import run_proof_engine
 from ..investigation.proof_engine.schemas import Hypothesis
+from .context import bounds, build_identity, digest, leads, timeline
 from .contracts import LABELS, TOOLS, Alert, Reader, normalize
 from .model import Meter
 from .playbooks import BOOKS, INDEX, evaluate, propose, rank
@@ -107,6 +108,17 @@ class Investigation:
             row["status"] = "denied"
         except LookupError:
             row["status"] = "missing"
+        except ValueError as exc:
+            row["status"] = "invalid"
+            if str(exc) in (
+                "scope",
+                "clock",
+                "empty",
+                "inconsistent counts",
+                "malformed HTTP observations",
+                "invalid or ambiguous measurement",
+            ):
+                row["reason"] = str(exc)
         except Exception:
             row["status"] = "invalid"
         row["ms"] = round((time.monotonic() - start) * 1000, 2)
@@ -163,7 +175,9 @@ class Investigation:
                              values=self.values.get(row["tool"], {}))
         for row in rows:
             if row["status"] != "ok":
-                self.gaps.append(row["label"] + " (" + row["status"] + ")")
+                self.gaps.append(
+                    row["label"] + " (" + row.get("reason", row["status"]) + ")"
+                )
         self.step(
             f"Read {len(rows)} sources",
             ", ".join(x["label"] for x in rows),
@@ -178,7 +192,18 @@ class Investigation:
         probe = check.get("independent_lag_min")
         self.triage = "uncertain"
         self.severity = "Unrated"
+        self.severity_basis = {}
         limit = self.a.threshold_min
+        self.graph = self.values.get("get_dependencies", {"nodes": [], "edges": []})
+        for edge in self.graph["edges"]:
+            edge["source_evidence_ids"] = [self.records["get_dependencies"].id]
+        downstream = sorted(
+            {
+                e["target"]
+                for e in self.graph["edges"]
+                if e.get("source") == self.a.component
+            }
+        )
         if (
             self.lag is not None
             and probe is not None
@@ -188,10 +213,33 @@ class Investigation:
         ):
             if min(self.lag, probe) > limit:
                 self.triage = "incident"
-                self.severity = (
-                    "Critical"
-                    if (self.volume or 0) >= 1000 or self.lag >= limit * 3
-                    else "High"
+                vol = self.volume or 0
+                if vol >= 1000 or self.lag >= limit * 3:
+                    self.severity = "Critical"
+                    rule = "affected_updates >= 1000 or lag_min >= 3x SLA target"
+                elif vol >= 300 or self.lag >= limit * 2:
+                    self.severity = "High"
+                    rule = "affected_updates >= 300 or lag_min >= 2x SLA target"
+                elif vol >= 50 or self.lag > limit:
+                    self.severity = "Medium"
+                    rule = "affected_updates >= 50 or lag_min > SLA target"
+                else:
+                    self.severity = "Low"
+                    rule = "confirmed SLA breach with minor volume"
+                self.severity_basis = dict(
+                    component=self.a.component,
+                    component_criticality="high" if downstream else "standard",
+                    downstream_dependencies=downstream,
+                    downstream_count=len(downstream),
+                    lag_min=self.lag,
+                    sla_target_min=limit,
+                    lag_ratio=round(self.lag / limit, 2) if limit > 0 else None,
+                    affected_updates=self.volume,
+                    rule=rule,
+                    summary=(
+                        f"{self.severity}: {self.a.component} lag {self.lag} min vs "
+                        f"{limit} min SLA ({vol} affected updates, {len(downstream)} downstream dependencies)"
+                    ),
                 )
             elif (
                 max(self.lag, probe) <= limit
@@ -203,16 +251,34 @@ class Investigation:
             ):
                 self.triage = "false_alarm"
                 self.severity = "Normal"
+                self.severity_basis = dict(
+                    component=self.a.component,
+                    downstream_dependencies=downstream,
+                    downstream_count=len(downstream),
+                    lag_min=self.lag,
+                    sla_target_min=limit,
+                    affected_updates=self.volume,
+                    rule="two independent sources show lag <= SLA, zero affected updates, completed scans > 0, and all error counters zero",
+                    summary=f"Normal: healthy activity independently verified for {self.a.component}",
+                )
+        if not self.severity_basis:
+            self.severity_basis = dict(
+                component=self.a.component,
+                downstream_dependencies=downstream,
+                downstream_count=len(downstream),
+                lag_min=self.lag,
+                sla_target_min=limit,
+                affected_updates=self.volume,
+                rule="independent confirmation of tracking lag unavailable or incomplete",
+                summary="Unrated: insufficient independent evidence to verify SLA impact",
+            )
         if self.triage == "uncertain":
             self.gaps.append("Independent confirmation of tracking lag")
         self.step(
-            "Validate tracking alert",
+            "Validate freshness alert",
             f"{self.triage.replace('_', ' ')} · {self.severity} · lag {self.lag} min · independent check {probe} min · target {limit} min",
             [self.records[k].id for k in BASE[:2] if k in self.values],
         )
-        self.graph = self.values.get("get_dependencies", {"nodes": [], "edges": []})
-        for edge in self.graph["edges"]:
-            edge["source_evidence_ids"] = [self.records["get_dependencies"].id]
 
     async def hypothesize(self):
         self.active, keys = propose(self.values)
@@ -251,6 +317,12 @@ class Investigation:
         self.books = list(dict.fromkeys(self.active + model_keys + keys))[
             : max(4, len(self.active))
         ]
+        for lead in leads(self.values, self.records, self.graph):
+            self.step(
+                "Unclassified mechanism",
+                lead["title"] + " · " + lead["test"],
+                lead["ids"],
+            )
         self.step(
             "Generate competing explanations",
             " · ".join(INDEX[k].title for k in self.books) + " · Other mechanism",
@@ -278,7 +350,7 @@ class Investigation:
             self.ranked_keys = self.books
             self.scores = rank(self.books, self.reads, self.plan["tools"])
         self.selected = list(self.scores)[:4]
-        if time.monotonic() + 0.03 >= self.deadline:
+        if time.monotonic() + 0.05 >= self.deadline:
             self.reason = "Deadline reached"
         elif len(self.calls) >= self.limit:
             self.reason = "Tool budget reached"
@@ -315,7 +387,7 @@ class Investigation:
                         "rejected_auth": "http_401",
                     }.get(s, s),
                     description=s,
-                    component="scan-ingest",
+                    component=symptom,
                 )
                 for i, s in enumerate(
                     dict.fromkeys(INDEX[k].signal for k in self.active)
@@ -411,6 +483,14 @@ class Investigation:
                     missing.append("Matching component for " + LABELS[t])
         votes = {ev.id: tests.get(n, "SUPPORTS") for n, ev in records.items()}
         ordered_ids = [records[t].id for t in order if t in records]
+        if len(ordered_ids) == 3:
+            for first, second in zip(order, order[1:]):
+                a, b_ev = records[first], records[second]
+                if (
+                    a.provenance["clock_uncertainty_ms"]
+                    or b_ev.provenance["clock_uncertainty_ms"]
+                ) and bounds(a)[1] >= bounds(b_ev)[0]:
+                    missing.append("Uncertain event order " + a.id + " / " + b_ev.id)
         candidate = Hypothesis(
             id=b.key,
             title=b.title,
@@ -456,7 +536,7 @@ class Investigation:
             component=self.a.component,
             failure_domain=b.domain,
             time_window=self.a.window,
-            description=f"{b.effect}. Tracking freshness exceeded the target."
+            description=f"{b.effect}. Data freshness exceeded the target."
             if self.triage == "incident"
             else b.effect,
         )
@@ -473,7 +553,22 @@ class Investigation:
             [candidate, *rivals],
             self.graph,
             llm_client=reviewer,
-            verification_options={"evaluate_id": key, "run_counterfactual": False},
+            verification_options={
+                "evaluate_id": key,
+                "run_counterfactual": True,
+                "counterfactual_artifacts": {
+                    "requests_per_min": self.values.get("get_api_metrics", {}).get(
+                        "request_rate"
+                    ),
+                    "quota_per_min": self.values.get("get_quota_history", {}).get(
+                        "current_quota"
+                    ),
+                    "fixture": key
+                    if key in ("sql", "schema", "quality")
+                    and tests[b.tools[0]] == "SUPPORTS"
+                    else None,
+                },
+            },
         )
         return dict(
             key=key,
@@ -579,6 +674,9 @@ class Investigation:
         )
         if self.triage != "false_alarm" and not self.active:
             remaining.append("The tracking alert has no corroborated mechanism.")
+        open_leads = leads(self.values, self.records, self.graph)
+        if self.triage != "false_alarm":
+            remaining.extend(lead["title"] for lead in open_leads)
         status = (
             "False alarm"
             if self.triage == "false_alarm"
@@ -599,12 +697,35 @@ class Investigation:
                 else "Investigation complete"
             )
         self.step("Publish diagnosis", status + " · " + self.reason)
+        for row in getattr(self.reader, "audit", []):
+            match = next(
+                (call for call in self.calls if call["tool"] == row["tool"]), None
+            )
+            if match:
+                row.update(
+                    evidence_id=match["evidence_id"], normalized_status=match["status"]
+                )
         return dict(
             id=self.id,
             created_at=datetime.now(timezone.utc).isoformat(),
             alert=self.a.model_dump(mode="json"),
             manifest=dict(
-                workflow="relay-1.0",
+                workflow="relay-2.0",
+                **build_identity(),
+                snapshot_sha256=digest(
+                    {k: v.model_dump(mode="json") for k, v in self.records.items()}
+                ),
+                topology_sha256=digest(self.graph),
+                config_sha256=digest(
+                    [
+                        self.limit,
+                        self.a.threshold_min,
+                        round(self.deadline - self.start, 2),
+                        sorted(TOOLS),
+                    ]
+                ),
+                connector=type(self.reader).__name__,
+                max_calls=self.limit,
                 seed=None,
                 limits=dict(
                     rounds=5,
@@ -613,10 +734,34 @@ class Investigation:
                     model_calls=2,
                 ),
                 tools_read_only=True,
-                external_services=["Gemini"] if self.model.log else [],
+                external_services=(["Gemini"] if self.model.log else [])
+                + sorted(
+                    {
+                        row["source"]
+                        for row in getattr(self.reader, "audit", [])
+                        if row.get("source")
+                        in {"PostgreSQL", "REST", "Prometheus", "GitHub", "Loki"}
+                    }
+                ),
+            ),
+            timeline=timeline(self.records, self.reports),
+            open_leads=open_leads,
+            audit=getattr(
+                self.reader,
+                "audit",
+                [
+                    dict(
+                        tool=x["tool"],
+                        operation="read",
+                        status=x["status"],
+                        evidence_id=x["evidence_id"],
+                    )
+                    for x in self.calls
+                ],
             ),
             triage=self.triage,
             severity=self.severity,
+            severity_basis=self.severity_basis,
             status=status,
             lag=self.lag,
             affected_updates=self.volume,
@@ -740,7 +885,14 @@ WORKFLOW = compile_graph()
 
 
 async def investigate(
-    alert: Alert, reader: Reader, *, model=None, seconds=60, max_calls=20, on_step=None, execution=None
+    alert: Alert,
+    reader: Reader,
+    *,
+    model=None,
+    seconds=60,
+    max_calls=20,
+    on_step=None,
+    execution=None,
 ):
     job = Investigation(alert, reader, model, seconds, max_calls)
     job.on_step = on_step

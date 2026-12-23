@@ -7,6 +7,7 @@ from typing import Literal, Protocol
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
+from ..failure_modules.api_failure import normalize as norm
 from ..failure_modules.api_failure.contracts_stub import Evidence, ToolResponse
 from ..failure_modules.api_failure.evidence_collector import (
     is_evidence_usable,
@@ -21,7 +22,12 @@ class Alert(BaseModel):
     run: str = Field(pattern=r"^[A-Za-z0-9_-]{1,48}$")
     observed_at: AwareDatetime
     signal: Literal[
-        "tracking_lag", "missing_scans", "eta_delay", "exception_lag", "unknown"
+        "tracking_lag",
+        "missing_scans",
+        "eta_delay",
+        "exception_lag",
+        "unknown",
+        "data_lag",
     ] = "tracking_lag"
     threshold_min: int = Field(default=5, ge=1, le=1440)
     component: str = Field(default="tracking-view", pattern=r"^[a-z][a-z0-9-]{0,39}$")
@@ -67,7 +73,7 @@ NUM = {
     "get_api_metrics": "request_rate baseline_request_rate",
     "get_retry_history": "retry_amplification_ratio",
     "get_quality_checks": "duplicate_events missing_scan_ids rejected_rows",
-    "get_recent_changes": "version_before version_after changed_services",
+    "get_recent_changes": "version_before version_after changed_services commit_count",
     "get_code_health": "exceptions_new_version exceptions_previous_version",
     "get_peer_consumer_health": "affected_peers",
     "get_provider_health": "failed_probes total_probes",
@@ -104,9 +110,40 @@ class Link(BaseModel):
     status: Literal["confirmed", "assumed"] = "assumed"
 
 
-def project(tool, raw):
+def project(tool, raw, event_time=None):
     import math
 
+    aliases = {
+        "get_api_metrics": (norm.RATE_KEYS, norm.BASELINE_RATE_KEYS),
+        "get_quota_history": (norm.PREV_QUOTA_KEYS, norm.CURR_QUOTA_KEYS),
+        "get_retry_history": (norm.RETRY_AMP_KEYS,),
+    }
+    raw = raw.copy()
+    for keys in aliases.get(tool, ()):
+        present = [raw[k] for k in keys if k in raw]
+        if present:
+            if any(type(v) not in (int, float) or v != present[0] for v in present):
+                raise ValueError("invalid or ambiguous measurement")
+            raw[keys[0]] = present[0]
+    if tool == "get_api_metrics" and raw.get("baseline_request_rate") == 0:
+        raw.pop("baseline_request_rate")
+    if tool in ("get_provider_health", "get_peer_consumer_health"):
+        provider = tool == "get_provider_health"
+        count, total = (
+            ("failed_probes", "total_probes")
+            if provider
+            else ("affected_peers", "total_peers")
+        )
+        n, limit = raw.get(count), raw.get(total)
+        if (
+            type(n) is not int
+            or n < 0
+            or (
+                (provider or total in raw)
+                and (type(limit) is not int or not 0 < limit <= 1e12 or n > limit)
+            )
+        ):
+            raise ValueError("inconsistent counts")
     data = {
         k: v
         for k, v in raw.items()
@@ -116,38 +153,42 @@ def project(tool, raw):
         and math.isfinite(v)
     }
     if tool == "get_dependencies":
-        links = [Link.model_validate(x).model_dump() for x in raw.get("edges", [])[:24]]
-        data = {
-            "edges": links,
-            "nodes": sorted({x[k] for x in links for k in ("source", "target")}),
-        }
-    if tool == "get_api_responses":
-        data["samples"] = [
-            {"status_code": x["status_code"]}
-            for x in raw.get("samples", [])[:12]
-            if type(x.get("status_code")) is int and 100 <= x["status_code"] < 600
-        ]
-    if tool == "get_api_metrics":
-        data["status_counts"] = {
-            k: v
-            for k, v in raw.get("status_counts", {}).items()
-            if k in ("200", "429", "401", "403", "500", "503")
-            and type(v) is int
-            and 0 <= v < 1e12
-        }
+        from datetime import timezone
+
+        from .context import lineage
+
+        return lineage(raw, event_time or datetime.now(timezone.utc))
+    if tool in ("get_recent_errors", "compare_runs"):
+        import hashlib
+
+        counters = raw.get("counters", {})
+        if not isinstance(counters, dict):
+            raise ValueError("invalid counters")
+        for key, v in list(counters.items())[:32]:
+            if type(v) is int and 0 <= v <= 10**9:
+                data["counter_" + hashlib.sha256(key.encode()).hexdigest()[:8]] = v
+        if tool == "get_recent_errors":
+            for key, v in list(raw.items())[:64]:
+                if key not in TOOLS[tool] and type(v) is int and 0 < v <= 10**12:
+                    # Keep only the presence of unknown top-level fields, never a raw ID.
+                    data["counter_" + hashlib.sha256(key.encode()).hexdigest()[:8]] = 1
+    if tool in ("get_api_responses", "get_api_metrics"):
+        covered, codes, issues = norm.inspect_single_record_statuses(raw)
+        if issues:
+            raise ValueError("malformed HTTP observations")
+        if tool == "get_api_responses" and covered:
+            data["samples"] = [{"status_code": c} for c in sorted(codes)]
+        if tool == "get_api_metrics":
+            counts, _ = norm._extract_status_counts_from_dict(raw)
+            if counts:
+                data["status_counts"] = {str(k): v for k, v in counts.items()}
     if tool == "get_quota_history" and TOOLS[tool] <= data.keys():
         data["quota_reduced"] = data["previous_quota"] > data["current_quota"]
     if tool == "get_retry_history" and data:
-        data["retry_storm"] = data["retry_amplification_ratio"] >= 2
-    if tool == "get_peer_consumer_health" and data:
-        data["peers"] = [
-            dict(
-                name="peer",
-                status=("throttled" if data["affected_peers"] else "healthy"),
-            )
-        ]
-    if tool == "get_provider_health" and "failed_probes" in data:
-        data["provider_status"] = "major_outage" if data["failed_probes"] else "healthy"
+        data["retry_storm"] = (
+            data["retry_amplification_ratio"]
+            >= norm.RETRY_AMPLIFICATION_RATIO_THRESHOLD
+        )
     return data
 
 
@@ -180,7 +221,7 @@ def normalize(a: Alert, tool: str, r: ToolResponse, eid: str) -> Evidence:
     import hashlib
 
     source = hashlib.sha256(r.source_ref.encode()).hexdigest()[:12]
-    raw = project(tool, r.data) if is_evidence_usable(r) else {}
+    raw = project(tool, r.data, r.event_time) if is_evidence_usable(r) else {}
     if not raw and is_evidence_usable(r):
         raise ValueError("empty")
     clean = ToolResponse(

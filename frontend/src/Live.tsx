@@ -48,6 +48,12 @@ type Line = {
   origins: string[]
   usage: { mode: string; model_calls: number; tokens: number | null } | null
 }
+function validLine(value: Line) {
+  return value && Array.isArray(value.trend) &&
+    value.trend.every(row => Array.isArray(row) && row.length >= 2 && row.every(Number.isFinite)) &&
+    Array.isArray(value.events) && Array.isArray(value.causes) && Array.isArray(value.origins) &&
+    typeof value.choices === 'object' && value.choices !== null && Number.isFinite(value.pending)
+}
 type Props = {
   preset?: { fault: string }
   hubs: Record<string, string>
@@ -450,11 +456,14 @@ export default function Live({ hubs, show, preset }: Props) {
     [busy, wait] = useState(false)
   useEffect(() => {
     if (preset) {
-      choice(preset.fault)
-      withhold(false)
+      const reset = window.requestAnimationFrame(() => {
+        choice(preset.fault)
+        withhold(false)
+      })
       document
         .querySelector('[aria-label="Introduce a failure"]')
         ?.scrollIntoView({ block: 'center' })
+      return () => window.cancelAnimationFrame(reset)
     }
   }, [preset])
   const gem = !!s?.configured && (preference ?? true)
@@ -472,6 +481,7 @@ export default function Live({ hubs, show, preset }: Props) {
         })
         if (!response.ok) throw Error()
         const line = await response.json()
+        if (!validLine(line)) throw Error()
         if (mounted && v === rev.current) {
           if (!line.execution?.length) link(undefined)
           interval = line.phase === 'Investigating' ? 200 : 800
@@ -506,6 +516,7 @@ export default function Live({ hubs, show, preset }: Props) {
       if (!res.ok) throw Error(data.detail)
       rev.current++
       link(undefined)
+      if (!validLine(data)) throw Error("Incomplete live state")
       set(data)
       offline(false)
     } catch (e) {

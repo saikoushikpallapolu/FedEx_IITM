@@ -23,6 +23,10 @@ Map registered names to trusted async functions accepting keyword arguments site
 
 The registry and field allowlist are in [contracts.py](../backend/app/workflow/contracts.py). get_metrics, compare_runs, get_dependencies and get_recent_errors supply the initial scope. Feed counts rather than raw log lines. Tool names are separate from evidence IDs. Use the same run and provenance.site across a bundle, unique source_ref per independent origin, an explicit coverage interval, UTC event_time and captured_at and confirmed topology edges with direction source → target. Missing edge status defaults to assumed. Adapters must attest source authenticity. The workflow can validate consistency only. The sample uses a three-observation path from an upstream component to a processing error to visible impact within a 30-minute window.
 
+### Input schema flexibility note (Q18 / Q75)
+
+The `api_failure` specialist module ([normalize.py](../backend/app/failure_modules/api_failure/normalize.py)) accepts generic field-name aliases (such as `rps`/`qps` for `request_rate`, `limit`/`quota` for `current_quota`, `http_status` for `status_code`, and `affected_peers`/`total_probes`/`failed_probes`) and rejects `bool`-as-numeric, `NaN`, negative, zero-baseline, and non-numeric inputs as `UNKNOWN`. Outside `api_failure`, the shared workflow layer (`workflow/contracts.py` and `workflow/playbooks.py`) enforces the canonical field names listed in [example_bundle.json](example_bundle.json) and fails closed to an honest `Inconclusive` verdict whenever required fields are missing or renamed rather than guessing or crashing.
+
 ## Person 2 · investigation design
 
 [playbooks.py](../backend/app/workflow/playbooks.py) describes nine domains and eleven mechanisms. Pipeline starts, schema changes, SQL arithmetic failures, regional messaging disruption, access expiry, worker capacity, API quota, demand or outage, duplicate scans and release regressions each have a quantitative prediction and a rival. Add a Book, define relevant numeric projections, register any new tools and add positive and contradictory tests. The generic fallback broadens reads and abstains if it cannot verify an unfamiliar mechanism. Arbitrary log formats require normalization.
@@ -37,7 +41,7 @@ The first request shortlists competing mechanisms and recommends registered tool
 
 ## Person 3 · evidence handoff
 
-The graph reuses the API specialist through evaluate_collected_evidence and resolves required tool names after retrieval. It supplies run_proof_engine with scoped evidence, typed per-hypothesis observations, a directed dependency graph, event order and outstanding checks. Confidence, gates, graph traversal and independent review stay in the shared proof engine. Each mechanism gets its own report. Only supported causes appear in root_causes. The new path disables replay and conservatively caps simulated support at moderate. Legacy keyword-only direct calls without typed observations retain separate behavior. Run regression tests through the integrated entry point.
+The graph reuses the API specialist through evaluate_collected_evidence and resolves required tool names after retrieval. It supplies run_proof_engine with scoped evidence, typed per-hypothesis observations, a directed dependency graph, event order and outstanding checks. Confidence, gates, graph traversal and independent review stay in the shared proof engine. Each mechanism gets its own report. Only supported causes appear in root_causes. The integrated path runs isolated quota, schema, SQL and duplicate checks when eligible. Simulated support is capped at moderate. See [the review guide](REVIEW.md) for read adapters, the timeline and test coverage. Legacy keyword-only direct calls without typed observations retain separate behavior. Run regression tests through the integrated entry point.
 
 ## Person 4 · routes
 

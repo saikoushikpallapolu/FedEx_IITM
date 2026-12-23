@@ -59,7 +59,7 @@ it('starts a selected investigation, shows the returned report and retrieves his
   const spy = vi.fn(async (url: string) => ({
     ok: true,
     json: async () =>
-      url.endsWith('config')
+      url.endsWith('/line') ? {phase:'Healthy', trend:[],events:[],causes:[],origins:[],choices:{quota:'Quota'},pending:0,site:'MEM',lag:0,published:0,load:0} : url.endsWith('config')
         ? {
             gemini: false,
             scenarios: { quota: ['Quota change', 'API', 'Run throttling'] },

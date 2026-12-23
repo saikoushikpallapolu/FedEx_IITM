@@ -1,0 +1,21 @@
+name: Relay verification
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: python -m pip install -r requirements.lock
+      - run: python -m pytest -q
+      - run: python -m backend.app.workflow.benchmark
+      - run: npm ci --ignore-scripts && npm run lint && npm test && npm run build
+        working-directory: frontend
+      - run: docker compose config --quiet
