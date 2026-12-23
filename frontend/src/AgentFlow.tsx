@@ -4,6 +4,8 @@ import { Sparkles, Workflow, RotateCcw } from 'lucide-react'
 import './agent.css'
 
 export type ModelCall = {
+  attempts?: number
+  retry_reason?: string
   purpose: string
   model: string
   status: string
@@ -45,6 +47,7 @@ export function Responses({
   reviews?: Review[]
 }) {
   if (!calls.length && !requested) return null
+  const attempts = calls.reduce((total, c) => total + (c.attempts ?? 1), 0)
   return (
     <section className="card responses">
       <div className="line">
@@ -54,7 +57,7 @@ export function Responses({
         </h3>
         <small>
           {calls.filter((c) => c.status === 'ok').length} received ·{' '}
-          {calls.length} {calls.length === 1 ? 'call' : 'calls'}
+          {attempts} {attempts === 1 ? 'request' : 'requests'}
         </small>
       </div>
       {!calls.length && (
@@ -77,6 +80,7 @@ export function Responses({
               <strong>{plan ? 'Investigation plan' : 'Evidence review'}</strong>
               <small>
                 {c.model}
+                {(c.attempts ?? 1) > 1 && ' · Retried after ' + c.retry_reason}
                 {c.elapsed_ms != null &&
                   ' · ' + (c.elapsed_ms / 1000).toFixed(2) + ' s'}
                 {c.total_tokens != null && ' · ' + c.total_tokens + ' tokens'}

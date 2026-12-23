@@ -410,3 +410,35 @@ def test_verifier_prompt_discourages_supported_claim_objections():
     run(simulate("burst"), model=SpyLLM())
     assert "never restate a supported mechanism as an unsupported claim" in seen["prompt"]
     assert "Leave unsupported_claims empty" in seen["prompt"]
+
+
+@pytest.mark.parametrize("recover", [True, False])
+def test_gemini_transient_recovery(monkeypatch, recover):
+    monkeypatch.setattr("backend.app.workflow.model.time.sleep", lambda _: None)
+    requests = []
+
+    def reply(req):
+        requests.append(req)
+        if len(requests) == 1:
+            raise httpx.ReadTimeout("slow", request=req)
+        if len(requests) == 3 or not recover:
+            return httpx.Response(503)
+        payload = (
+            {"hypotheses": ["quota"], "tools": ["get_quota_history"]}
+            if len(requests) == 2 else {"supporting_evidence_ids": ["E01"]}
+        )
+        return httpx.Response(200, json={
+            "candidates": [{"content": {"parts": [{"text": json.dumps(payload)}]}}]
+        })
+
+    with httpx.Client(transport=httpx.MockTransport(reply)) as client:
+        result = run(simulate("compound"), model=GeminiAdapter(
+            api_key="fake", model="mock", http_client=client
+        ))
+    usage = result["usage"]
+    assert len(requests) == usage["model_calls"] == 4
+    assert usage["retries"] == 2
+    assert [m["retry_reason"] for m in usage["models"]] == ["ReadTimeout", "HTTP 503"]
+    assert usage["mode"] == ("Gemini" if recover else "Offline")
+    assert all(m["status"] == ("ok" if recover else "fallback") for m in usage["models"])
+    assert len(result["root_causes"]) == 2

@@ -286,7 +286,7 @@ class Investigation:
         if self.model.client and time.monotonic() + 1 < self.deadline:
             try:
                 async with asyncio.timeout(
-                    min(8, self.deadline - time.monotonic() - 0.1)
+                    min(26, self.deadline - time.monotonic() - 0.1)
                 ):
                     self.step(
                         "Gemini · planning",
@@ -734,7 +734,8 @@ class Investigation:
                     rounds=5,
                     concurrency=4,
                     deadline_s=round(self.deadline - self.start, 2),
-                    model_calls=2,
+                    model_calls=4,
+                    model_stages=2,
                 ),
                 tools_read_only=True,
                 external_services=(["Gemini"] if self.model.log else [])
@@ -803,7 +804,7 @@ class Investigation:
                 elapsed_ms=self.elapsed(),
                 tool_calls=len(self.calls),
                 max_calls=self.limit,
-                model_calls=len(self.model.log),
+                model_calls=sum(x.get("attempts", 1) for x in self.model.log),
                 models=self.model.log,
                 mode="Gemini"
                 if any(x["status"] == "ok" for x in self.model.log)
@@ -811,7 +812,7 @@ class Investigation:
                 tokens=sum(x.get("total_tokens") or 0 for x in self.model.log)
                 if all(x.get("total_tokens") is not None for x in self.model.log)
                 else None,
-                retries=0,
+                retries=sum(x.get("attempts", 1) - 1 for x in self.model.log),
                 timeouts=sum(x["status"] == "timeout" for x in self.calls),
             ),
         )

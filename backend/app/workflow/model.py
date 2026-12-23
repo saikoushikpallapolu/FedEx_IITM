@@ -5,6 +5,8 @@ import os
 import re
 import time
 
+import httpx
+
 from ..failure_modules.api_failure.llm import GeminiAdapter, compute_prompt_hash
 from ..failure_modules.api_failure.redaction import redact_string
 from .playbooks import BOOKS, INDEX
@@ -40,6 +42,34 @@ class Meter:
         self.log = []
         self.deadline = deadline
 
+    def _request(self, prompt, schema, entry):
+        if not isinstance(self.client, GeminiAdapter):
+            return self.client.generate_structured(prompt, schema)
+        for attempt in range(2):
+            remaining = self.deadline - time.monotonic() - 0.5
+            if remaining < 0.5:
+                raise TimeoutError()
+            self.client.timeout_seconds = min(10, remaining)
+            entry["attempts"] = attempt + 1
+            try:
+                return self.client.generate_structured(prompt, schema)
+            except (httpx.TimeoutException, httpx.ConnectError, httpx.HTTPStatusError) as exc:
+                delay = 0.75
+                reason = type(exc).__name__
+                if isinstance(exc, httpx.HTTPStatusError):
+                    code = exc.response.status_code
+                    if code not in (502, 503, 504):
+                        raise
+                    reason = f"HTTP {code}"
+                    wait = exc.response.headers.get("Retry-After", "0")
+                    if not wait.isdigit() or len(wait) > 3 or int(wait) > 2:
+                        raise
+                    delay = max(delay, int(wait))
+                if attempt or self.deadline - time.monotonic() < delay + 2:
+                    raise
+                entry["retry_reason"] = reason
+                time.sleep(delay)
+
     def generate_structured(self, prompt, schema):
         if (
             not self.client
@@ -47,8 +77,6 @@ class Meter:
             or time.monotonic() + 1 >= self.deadline
         ):
             raise TimeoutError()
-        if isinstance(self.client, GeminiAdapter):
-            self.client.timeout_seconds = min(6, self.deadline - time.monotonic() - 0.5)
         start = time.monotonic()
         entry = dict(
             purpose="plan" if schema is SCHEMA else "challenge",
@@ -77,7 +105,7 @@ class Meter:
             prompt = ("Include a public summary in plain English (one or two short sentences). "
                       + task + " Omit secrets and personal identifiers.\n" + prompt)
             entry["prompt_hash"] = compute_prompt_hash(redact_string(prompt))
-            payload = self.client.generate_structured(prompt, response_schema)
+            payload = self._request(prompt, response_schema, entry)
             if not isinstance(payload, dict):
                 raise ValueError()
             clean = {}

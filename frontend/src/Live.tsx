@@ -726,7 +726,7 @@ export default function Live({ hubs, show, preset }: Props) {
               </div>
               <small>
                 {gem
-                  ? `${s.model} · Up to two Google API calls using simulated observations.`
+                  ? `${s.model} · Two stages using simulated data. One retry per stage for temporary errors (4 requests max).`
                   : s.configured
                     ? 'Local analysis · No Gemini calls'
                     : 'Local only · Set GOOGLE_API_KEY in the repository .env to enable Gemini.'}

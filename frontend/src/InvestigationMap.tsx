@@ -602,7 +602,7 @@ export default function InvestigationMap({ visits, phase, locate }: Props) {
       {!!all.length && (
         <div className="ifoot">
           {all.length} reads · {frames.flatMap((v) => v.models ?? []).length}{' '}
-          completed model calls
+          completed model stages
           {duration ? ' · ' + (duration / 1000).toFixed(2) + ' s in nodes' : ''}
         </div>
       )}

@@ -37,4 +37,3 @@ export function nowChecking(visits: Visit[], phase: string) {
     )
   return v.decision || v.steps?.at(-1)?.detail || v.node.replaceAll('_', ' ')
 }
-

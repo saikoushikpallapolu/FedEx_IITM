@@ -21,7 +21,7 @@ This branch builds on the original API failure module, proof engine and frontend
 | Snapshot lab | Sixteen static scenarios, including the seven live cases, challenges, control cases, adjustable impact and offline JSON import. Analysis uses the same investigation workflow. |
 | Playbooks | Eleven mechanisms across nine domains. Each guide describes the symptom, predicted observations, rival explanations and matching simulation options. |
 | Investigation | FastAPI endpoints and a CLI use a common alert, connector and evidence contract. LangGraph observes, classifies, proposes, plans, collects, verifies and reports. Independent reads run concurrently. The graph can stop on a false alarm or reopen verification. |
-| Gemini | At most two requests per investigation. The planner suggests hypotheses and reads. A separate review receives scoped evidence without the investigator's ranking. The UI shows summaries, suggested checks, review flags, model, time, available token counts and fallback state. |
+| Gemini | Two stages with one optional retry each for transient errors (four requests maximum). The planner suggests hypotheses and reads. A separate review receives scoped evidence without the investigator's ranking. The UI shows summaries, suggested checks, review flags, model, time, available token counts and fallback state. |
 | Proof and safety | Allowlisted read-only tools, source and timestamp checks, dependency paths, API specialist corroboration, rival checks and explicit inconclusive results. Model text alone cannot confirm a cause. |
 | Reports | Saved local history, diagnosis, evidence drill-down, graph replay for new runs, tool and model usage, JSON export and human feedback. Review records a decision without changing any shipment service. |
 
