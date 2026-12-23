@@ -1,3 +1,4 @@
+import { nowChecking } from './investigationStatus'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Activity, ArrowRight, RotateCcw, X } from 'lucide-react'
 import type { Visit } from './AgentFlow'
@@ -10,6 +11,7 @@ export type Read = {
   round: number
   status: string
   ms?: number
+  reason?: string
   source?: string
   event_time?: string
   evidence_id?: string
@@ -29,7 +31,61 @@ type Branch = {
   rival: string
   votes: Record<string, string>
 }
+type EventRow = {
+  ids: string[]
+  at: string
+  delay_ms: number
+  uncertainty_ms: number
+  role: string
+  overlaps: string[]
+  component: string
+}
+type Edge = {
+  source: string
+  target: string
+  origin?: string
+  status: string
+  last_verified_at?: string
+}
+type Audit = {
+  tool: string
+  status: string
+  normalized_status?: string
+  source?: string
+  operation: string
+}
+type Test = {
+  key: string
+  path: string[]
+  issues: string[]
+  isolated?: {
+    method: string
+    status: string
+    result: Record<string, unknown>
+    limitations: string[]
+  }
+}
+const utc = (date: string) => new Date(date).toISOString().slice(11, 23)
+function PathInfo({ edge: e }: { edge: Edge }) {
+  return (
+    <p>
+      {e.source} → {e.target} · {e.origin ?? 'registry'} · {e.status}
+      {e.last_verified_at ? ' · ' + utc(e.last_verified_at) + ' UTC' : ''}
+    </p>
+  )
+}
 export type EvidenceFrame = {
+  component?: string
+  leads?: { title: string; ids: string[]; test: string; status: string }[]
+  review?: {
+    timeline: EventRow[]
+    edges: Edge[]
+    audit: Audit[]
+    severity?: string
+    connector: string
+    hashes: Record<string, string>
+    tests: Test[]
+  }
   checks?: Read[]
   branches?: Branch[]
   signals?: string[]
@@ -146,44 +202,6 @@ function rows(data: Record<string, unknown>, prefix = ''): string[][] {
   })
 }
 
-export function nowChecking(visits: Visit[], phase: string) {
-  const v = visits.at(-1)
-  if (phase === 'Interrupted')
-    return 'Investigation interrupted. Review the last completed checks.'
-  if (!v)
-    return phase === 'Monitoring'
-      ? 'Monitoring tracking lag while scans enter the queue.'
-      : 'Waiting for a tracking alert'
-  if (v.verdict)
-    return [
-      v.verdict,
-      ...(v.causes ?? []),
-      ...(v.missing ?? []).slice(0, 1),
-    ].join(' · ')
-  if (v.reviewing)
-    return (
-      'Verifying whether ' + v.reviewing[0].toLowerCase() + v.reviewing.slice(1)
-    )
-  if (v.checks?.length)
-    return (
-      (v.status === 'running' ? 'Reading ' : 'Checked ') +
-      v.checks.map((c) => c.label.toLowerCase()).join(', ')
-    )
-  if (v.node === 'hypothesize')
-    return [
-      ...(v.signals ?? []),
-      v.status === 'running'
-        ? 'Comparing possible causes…'
-        : 'Possible causes selected',
-    ].join(' · ')
-  if (v.node === 'plan' && !v.decision)
-    return (
-      v.steps?.find((s) => s.step === 'Plan next checks')?.detail ||
-      'Prioritizing checks that separate the remaining causes.'
-    )
-  return v.decision || v.steps?.at(-1)?.detail || words(v.node)
-}
-
 type Props = { visits: Visit[]; phase: string; locate?: (check: Read) => void }
 export default function InvestigationMap({ visits, phase, locate }: Props) {
   const [cursor, seek] = useState<number | null>(null)
@@ -207,7 +225,36 @@ export default function InvestigationMap({ visits, phase, locate }: Props) {
   const last = frames.at(-1)
   const all = frames.flatMap((v) => v.checks ?? [])
   const signals = frames.find((v) => v.signals)?.signals ?? []
-  const branches = frames.filter((v) => v.branches).at(-1)?.branches ?? []
+  const review = last?.review
+  const sales = last?.component === 'sales-dashboard'
+  const leads = frames.filter((v) => v.leads).at(-1)?.leads ?? []
+  const branches: Branch[] = [
+    ...(frames.filter((v) => v.branches).at(-1)?.branches ?? []),
+    ...leads.map((l, i) => ({
+      key: 'lead-' + i,
+      title: l.title,
+      domain: 'Open lead',
+      signal: '',
+      effect: l.test,
+      proposed: false,
+      state: 'lead',
+      rival: '',
+      votes: Object.fromEntries(
+        all
+          .filter((c) => c.evidence_id && l.ids.includes(c.evidence_id))
+          .map((c) => [c.tool, l.status in votes ? l.status : 'UNKNOWN']),
+      ),
+    })),
+  ]
+  const tests = review?.tests.filter((t) => !chosen || t.key === chosen) ?? []
+  const describe = (text: string) =>
+    sales
+      ? text
+          .replaceAll(/scan(s)?\b/gi, (_, n) => (n ? 'records' : 'record'))
+          .replaceAll(/tracking/gi, 'reporting')
+          .replaceAll(/shipment/gi, 'sales')
+      : text
+
   const linkedBase = (c: Read) =>
     c.round === 1 && branches.some((b) => b.votes[c.tool])
   const base = all.filter((c) => c.round === 1 && !linkedBase(c))
@@ -216,6 +263,17 @@ export default function InvestigationMap({ visits, phase, locate }: Props) {
   const metrics = all.find((c) => c.tool === 'get_metrics')?.values
   const active = branches.find((b) => b.key === chosen)
   const check = all.find((c) => c.tool === tool)
+  const event = review?.timeline.find(
+    (e) => check?.evidence_id && e.ids.includes(check.evidence_id),
+  )
+  const audit = review?.audit.find((a) => a.tool === tool)
+  const edges =
+    review?.edges.filter(
+      (e) =>
+        tool === 'get_dependencies' ||
+        e.source === check?.component ||
+        e.target === check?.component,
+    ) ?? []
   const next = check ? all.filter((c) => c.round === check.round + 1) : []
   const layout = JSON.stringify([
     branches,
@@ -227,6 +285,7 @@ export default function InvestigationMap({ visits, phase, locate }: Props) {
       draw([])
       return
     }
+    const [displayed]: [Branch[]] = JSON.parse(layout)
     const update = () => {
       const rect = el.getBoundingClientRect()
       const nodes = Array.from(el.querySelectorAll<HTMLElement>('[data-read]'))
@@ -234,7 +293,7 @@ export default function InvestigationMap({ visits, phase, locate }: Props) {
         el.querySelectorAll<HTMLElement>('[data-branch]'),
       ).flatMap((node) => {
         const a = node.getBoundingClientRect()
-        const b = branches.find((x) => x.key === node.dataset.branch)!
+        const b = displayed.find((x) => x.key === node.dataset.branch)!
         return nodes.flatMap((n) => {
           const id = n.dataset.read!
           const vote = b.votes[id]
@@ -292,7 +351,7 @@ export default function InvestigationMap({ visits, phase, locate }: Props) {
       </div>
       <p className="inow" aria-live="polite">
         {last?.verdict && phase === 'Healthy' && !replay ? 'Last run · ' : ''}
-        {nowChecking(frames, phase)}
+        {describe(nowChecking(frames, phase))}
       </p>
       {!all.length && (
         <div className="iempty">
@@ -317,7 +376,7 @@ export default function InvestigationMap({ visits, phase, locate }: Props) {
           <div className="ibase">
             {base.map((c) => (
               <button key={c.tool} onClick={() => inspect(c)}>
-                {c.label}
+                {describe(c.label)}
               </button>
             ))}
           </div>
@@ -338,15 +397,17 @@ export default function InvestigationMap({ visits, phase, locate }: Props) {
                 ).length
                 const support = counts.filter((x) => x === 'SUPPORTS').length
                 const state =
-                  b.state === 'confirmed'
-                    ? 'Confirmed'
-                    : b.state === 'contradicted'
-                      ? 'Ruled out'
-                      : last?.verdict
-                        ? 'Unresolved'
-                        : b.state === 'candidate'
-                          ? 'Awaiting proof'
-                          : 'Checking'
+                  b.state === 'lead'
+                    ? 'Open lead'
+                    : b.state === 'confirmed'
+                      ? 'Confirmed'
+                      : b.state === 'contradicted'
+                        ? 'Ruled out'
+                        : last?.verdict
+                          ? 'Unresolved'
+                          : b.state === 'candidate'
+                            ? 'Awaiting proof'
+                            : 'Checking'
                 return (
                   <button
                     data-branch={b.key}
@@ -357,11 +418,13 @@ export default function InvestigationMap({ visits, phase, locate }: Props) {
                   >
                     <span>
                       {state} ·{' '}
-                      {contrary
-                        ? contrary + ' against'
-                        : support + ' supporting'}
+                      {b.state === 'lead'
+                        ? 'Unverified'
+                        : contrary
+                          ? contrary + ' against'
+                          : support + ' supporting'}
                     </span>
-                    {b.title}
+                    {describe(b.title)}
                   </button>
                 )
               })}
@@ -389,7 +452,8 @@ export default function InvestigationMap({ visits, phase, locate }: Props) {
                   >
                     <span style={{ color: vote ? colors[vote] : undefined }}>
                       {vote ? votes[vote] + ' · ' : ''}
-                      {c.evidence_id || 'Round ' + c.round} · {c.label}
+                      {c.evidence_id || 'Round ' + c.round} ·{' '}
+                      {describe(c.label)}
                     </span>
                     {reading(c)}
                   </button>
@@ -407,25 +471,133 @@ export default function InvestigationMap({ visits, phase, locate }: Props) {
           </div>
           <div className="mapnote">
             {active ? (
-              <>
-                <b>
-                  {active.proposed ? 'Gemini shortlist' : 'Relay playbook'} ·{' '}
-                  {active.domain}
-                </b>
-                Expected signal — {active.effect}. Compare with{' '}
-                {active.rival.toLowerCase()}.{' '}
-                {active.votes.get_recent_errors === 'CONTRADICTS'
-                  ? 'Processing errors showed zero ' +
-                    words(active.signal) +
-                    '.'
-                  : ''}{' '}
-                <button onClick={() => choose('')}>All causes</button>
-              </>
+              active.state === 'lead' ? (
+                <>
+                  <b>Investigate next</b>
+                  {active.effect}{' '}
+                  <button onClick={() => choose('')}>All causes</button>
+                </>
+              ) : (
+                <>
+                  <b>
+                    {active.proposed ? 'Gemini shortlist' : 'Relay playbook'} ·{' '}
+                    {active.domain}
+                  </b>
+                  Expected signal — {describe(active.effect)}. Compare with{' '}
+                  {describe(active.rival.toLowerCase())}.{' '}
+                  {active.votes.get_recent_errors === 'CONTRADICTS'
+                    ? 'Processing errors showed zero ' +
+                      words(active.signal) +
+                      '.'
+                    : ''}{' '}
+                  <button onClick={() => choose('')}>All causes</button>
+                </>
+              )
             ) : (
               'Select a cause to isolate its evidence. Select a check for readings, purpose and source.'
             )}
           </div>
         </>
+      )}
+      {review && (
+        <div className="mapreview">
+          {review.severity && <p>{review.severity}</p>}
+          {tests.map((t) => (
+            <details key={t.key}>
+              <summary>
+                Verification · {t.key} ·{' '}
+                {t.isolated?.status === 'PERFORMED'
+                  ? 'isolated check performed'
+                  : 'proof details'}
+              </summary>
+              {t.path?.length > 0 && <p>{t.path.join(' → ')}</p>}
+              {t.issues.map((x) => (
+                <p key={x}>{x}</p>
+              ))}
+              {t.isolated && (
+                <>
+                  <p>
+                    {words(t.isolated.method)} ·{' '}
+                    {words(t.isolated.status.toLowerCase())}
+                  </p>
+                  {Object.entries(t.isolated.result).map(([k, v]) => (
+                    <p key={k}>
+                      {words(k)} · <b>{String(v)}</b>
+                    </p>
+                  ))}
+                  {t.isolated.limitations.map((x) => (
+                    <p key={x}>{x}</p>
+                  ))}
+                </>
+              )}
+            </details>
+          ))}
+          <details>
+            <summary>
+              Event timeline · {review.timeline.length} observations · UTC
+            </summary>
+            {review.timeline.map((e) => (
+              <div key={e.ids.join()}>
+                <b>
+                  {utc(e.at)} · {e.role}
+                </b>{' '}
+                · {e.component}
+                {e.ids.map((id) => {
+                  const read = all.find((c) => c.evidence_id === id)
+                  return (
+                    read && (
+                      <button key={id} onClick={() => inspect(read)}>
+                        {id}
+                      </button>
+                    )
+                  )
+                })}
+                <p>
+                  Collection delay {e.delay_ms} ms · Clock ±{e.uncertainty_ms}{' '}
+                  ms
+                  {e.overlaps.length
+                    ? ' · Order unresolved with ' + e.overlaps.join(', ')
+                    : ''}
+                </p>
+              </div>
+            ))}
+          </details>
+          <details>
+            <summary>Dependency paths · {review.edges.length} links</summary>
+            {review.edges.map((e, i) => (
+              <PathInfo edge={e} key={i} />
+            ))}
+          </details>
+          <details>
+            <summary>
+              Read audit · {review.audit.length} reads · {review.connector}
+            </summary>
+            {review.audit.map((a, i) => {
+              const c = all.find((r) => r.tool === a.tool)
+              return (
+                <div key={i}>
+                  {a.source ?? review.connector} · {a.status}
+                  {a.normalized_status ? ' → ' + a.normalized_status : ''}{' '}
+                  {c ? (
+                    <button onClick={() => inspect(c)}>
+                      {describe(c.label)}
+                    </button>
+                  ) : (
+                    a.tool
+                  )}
+                </div>
+              )
+            })}
+            <details>
+              <summary>Run fingerprints · SHA-256</summary>
+              {Object.entries(review.hashes).map(([k, h]) => (
+                <p key={k}>
+                  {words(k.replace('_sha256', ''))} · <code>{h}</code>
+                </p>
+              ))}
+            </details>
+          </details>
+        </div>
       )}
       {!!all.length && (
         <div className="ifoot">
@@ -453,12 +625,28 @@ export default function InvestigationMap({ visits, phase, locate }: Props) {
                 <X />
               </button>
             </div>
-            <h2 id="readtitle">{check.label}</h2>
+            <h2 id="readtitle">{describe(check.label)}</h2>
             <small>
               {check.status === 'ok' ? 'Completed' : words(check.status)}{' '}
               {check.ms != null ? ' · ' + check.ms + ' ms' : ''} ·{' '}
               {check.component}
             </small>
+            {check.reason && <p>Rejected observation · {check.reason}</p>}
+            {audit && (
+              <p>
+                {audit.source || review?.connector} · {audit.operation} ·{' '}
+                {audit.status}
+              </p>
+            )}
+            {event && (
+              <p>
+                {event.role} · {utc(event.at)} UTC · ±{event.uncertainty_ms} ms
+                · Collected {event.delay_ms} ms later
+                {event.overlaps.length
+                  ? ' · Order unresolved with ' + event.overlaps.join(', ')
+                  : ''}
+              </p>
+            )}
             <h3>Why this check?</h3>
             {check.rationale && (
               <p>
@@ -467,7 +655,7 @@ export default function InvestigationMap({ visits, phase, locate }: Props) {
             )}
             <p>
               <b>Relay</b> ·{' '}
-              {purpose[check.tool] ||
+              {(purpose[check.tool] && describe(purpose[check.tool])) ||
                 (check.targets.length
                   ? 'This read tests ' +
                     check.targets.length +
@@ -477,7 +665,7 @@ export default function InvestigationMap({ visits, phase, locate }: Props) {
                   : 'Selected for additional evidence.')}
             </p>
             {check.targets.map((t) => (
-              <p key={t}>• {t}</p>
+              <p key={t}>• {describe(t)}</p>
             ))}
             {check.suggested && !check.rationale && (
               <small>
@@ -507,7 +695,7 @@ export default function InvestigationMap({ visits, phase, locate }: Props) {
                 .filter((b) => b.votes[tool])
                 .map((b) => (
                   <p key={b.key}>
-                    <b>{votes[b.votes[tool]]}</b> · {b.title}
+                    <b>{votes[b.votes[tool]]}</b> · {describe(b.title)}
                   </p>
                 ))
             ) : (
@@ -521,6 +709,14 @@ export default function InvestigationMap({ visits, phase, locate }: Props) {
                 <h3>Next round</h3>
                 <p>{next.map((x) => x.label).join(' · ')}</p>
               </>
+            )}
+            {!!edges.length && (
+              <details>
+                <summary>Dependency provenance · {edges.length} links</summary>
+                {edges.map((e, i) => (
+                  <PathInfo key={i} edge={e} />
+                ))}
+              </details>
             )}
             <h3>Source</h3>
             <p>{check.source || check.tool}</p>

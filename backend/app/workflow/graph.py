@@ -317,7 +317,8 @@ class Investigation:
         self.books = list(dict.fromkeys(self.active + model_keys + keys))[
             : max(4, len(self.active))
         ]
-        for lead in leads(self.values, self.records, self.graph):
+        self.execution[-1]["leads"] = leads(self.values, self.records, self.graph)
+        for lead in self.execution[-1]["leads"]:
             self.step(
                 "Unclassified mechanism",
                 lead["title"] + " · " + lead["test"],
@@ -547,6 +548,12 @@ class Investigation:
             and time.monotonic() + 1 < self.deadline
             else None
         )
+        def per_minute(tool, field):
+            rate = self.values.get(tool, {}).get(field)
+            if rate is None:
+                return None
+            return rate * 60 / getattr(self.reader, "rate_period_seconds", 60)
+
         report = run_proof_engine(
             context,
             list(records.values()),
@@ -557,12 +564,8 @@ class Investigation:
                 "evaluate_id": key,
                 "run_counterfactual": True,
                 "counterfactual_artifacts": {
-                    "requests_per_min": self.values.get("get_api_metrics", {}).get(
-                        "request_rate"
-                    ),
-                    "quota_per_min": self.values.get("get_quota_history", {}).get(
-                        "current_quota"
-                    ),
+                    "requests_per_min": per_minute("get_api_metrics", "request_rate"),
+                    "quota_per_min": per_minute("get_quota_history", "current_quota"),
                     "fixture": key
                     if key in ("sql", "schema", "quality")
                     and tests[b.tools[0]] == "SUPPORTS"
@@ -827,6 +830,7 @@ def compile_graph():
             job = s["job"]
             start = job.elapsed()
             visit = dict(node=name, start_ms=start, status="running")
+            visit["component"] = job.a.component
             job.execution.append(visit)
             offset = len(job.trace)
             first_call = len(job.model.log)
@@ -838,6 +842,23 @@ def compile_graph():
                 if name in ("hypothesize", "collect", "verify", "report"):
                     visit["branches"] = job.branches()
                 if name == "report":
+                    # Attach the final audit only to the report frame. Replays
+                    # must not reveal verification results before they happened.
+                    visit["leads"] = result["open_leads"]
+                    visit["review"] = dict(
+                        timeline=result["timeline"],
+                        edges=result["graph"].get("edges", []),
+                        audit=result["audit"],
+                        severity=result["severity_basis"].get("summary"),
+                        connector=result["manifest"]["connector"],
+                        hashes={k: v for k, v in result["manifest"].items() if k.endswith("_sha256")},
+                        tests=[
+                            dict(key=p["key"], path=p["report"]["dependency_path"],
+                                 isolated=p["report"].get("counterfactual"),
+                                 issues=p["report"]["proof_gates"]["unresolved_questions"])
+                            for p in result["proofs"]
+                        ],
+                    )
                     visit["verdict"] = result["status"]
                     visit["causes"] = result["root_causes"]
                     visit["missing"] = result["missing"]

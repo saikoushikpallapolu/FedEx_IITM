@@ -214,3 +214,52 @@
     letter-spacing: 0.4px;
   }
 }
+.mapreview {
+  font-size: 12px;
+  color: #e5ddfb;
+  overflow-wrap: anywhere;
+  margin-top: 12px;
+}
+.mapreview details {
+  border-top: 1px solid #ffffff21;
+  padding: 8px 0;
+  margin: 0;
+}
+.mapreview summary,
+.idrawer details summary {
+  cursor: pointer;
+  font-weight: 600;
+  justify-content: space-between;
+}
+.mapreview summary {
+  color: white;
+}
+.mapreview summary:after,
+.idrawer details summary:after {
+  content: '+';
+}
+.mapreview details[open] > summary:after,
+.idrawer details[open] > summary:after {
+  content: '−';
+}
+.mapreview p,
+.mapreview details > div {
+  margin: 6px 0;
+}
+.mapreview button {
+  display: inline-flex;
+  background: #ffffff17;
+  color: #eee6ff;
+  padding: 3px 8px;
+  margin-left: 6px;
+  font-size: 12px;
+}
+.mapreview button:hover {
+  background: #644598;
+}
+.igrid .lead {
+  border: 1px dashed #f6c463;
+}
+.idrawer details {
+  margin-top: 18px;
+}

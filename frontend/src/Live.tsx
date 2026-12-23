@@ -1,4 +1,5 @@
-import InvestigationMap, { nowChecking, type Read } from './InvestigationMap'
+import { nowChecking } from './investigationStatus'
+import InvestigationMap, { type Read } from './InvestigationMap'
 import { Responses, type Visit, type Review } from './AgentFlow'
 import { useState, useEffect, useRef } from 'react'
 import {

@@ -363,6 +363,7 @@ class Line:
         line = self
 
         class Snapshot:
+            rate_period_seconds = 1
             async def read(self, tool, alert):
                 result = await bundle.read(tool, alert)
                 line.log(
