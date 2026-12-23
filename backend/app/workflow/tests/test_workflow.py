@@ -327,3 +327,86 @@ def test_reviewer_claim_scope(scope, expected):
     review = result["proofs"][0]["report"]["verification"]
     assert review["rejected_rival_claims"] == ([claim] if scope == "traffic" else [])
     assert review["unsupported_claims"] == ([] if scope == "traffic" else [claim])
+
+
+def test_live_snapshot_without_run_loop_has_first_error():
+    from backend.app.workflow.live import Line
+
+    line = Line()
+    line.inject("burst", "MEM", False, None)
+    # Calling snapshot immediately after inject (before run loop sets first_error) must not crash.
+    snap = line.snapshot()
+    assert snap.alert.site == "MEM"
+    line.tick()
+    assert line.first_error is not None
+    snap2 = line.snapshot()
+    assert snap2.observations["get_api_metrics"].data["request_rate"] == 72
+
+
+def test_surge_threshold_aligned_with_api_failure():
+    b_small = simulate("burst", site="MEM")
+    b_small.observations["get_api_metrics"].data["request_rate"] = 10500
+    b_small.observations["get_api_metrics"].data["status_counts"]["429"] = 500
+    b_small.observations["get_api_metrics"].data["status_counts"]["200"] = 10000
+    b_small.observations["get_recent_errors"].data["throttled"] = 500
+    r_small = run(b_small)
+    assert r_small["status"] == "Inconclusive"
+    assert not r_small["root_causes"]
+
+    r_real = run(simulate("burst", site="MEM"))
+    assert r_real["status"] == "Supported"
+    assert [p["key"] for p in r_real["proofs"] if p["report"]["root_cause"]] == ["traffic"]
+
+
+def test_gcp_single_zone_outage_detected():
+    b_one = simulate("cloud", site="MEM")
+    b_one.observations["get_cloud_health"].data["affected_zones"] = 1
+    r_one = run(b_one)
+    assert r_one["status"] == "Supported"
+    assert [p["key"] for p in r_one["proofs"] if p["report"]["root_cause"]] == ["cloud"]
+
+    b_zero = simulate("cloud", site="MEM")
+    b_zero.observations["get_cloud_health"].data["affected_zones"] = 0
+    assert run(b_zero)["status"] == "Inconclusive"
+
+
+@pytest.mark.parametrize(
+    "volume,lag,expected_severity",
+    [
+        (20, 6, "Medium"),
+        (350, 6, "High"),
+        (1840, 14, "Critical"),
+    ],
+)
+def test_severity_justification_and_tiers(volume, lag, expected_severity):
+    b = simulate("quota", site="MEM", volume=volume)
+    b.observations["get_metrics"].data["lag_min"] = lag
+    b.observations["compare_runs"].data["independent_lag_min"] = lag
+    r = run(b)
+    assert r["severity"] == expected_severity
+    basis = r["severity_basis"]
+    assert basis["affected_updates"] == volume
+    assert basis["lag_min"] == lag
+    assert basis["sla_target_min"] == b.alert.threshold_min
+    assert basis["downstream_count"] >= 1
+    assert expected_severity in basis["summary"]
+
+
+def test_severity_basis_for_normal_false_alarm():
+    r = run(simulate("healthy"))
+    assert r["severity"] == "Normal"
+    assert r["severity_basis"]["affected_updates"] == 0
+    assert "independently verified" in r["severity_basis"]["summary"].lower()
+
+
+def test_verifier_prompt_discourages_supported_claim_objections():
+    seen = {}
+
+    class SpyLLM:
+        def generate_structured(self, prompt, schema):
+            seen["prompt"] = prompt
+            return {"supporting_evidence_ids": ["E01"], "unsupported_claims": []}
+
+    run(simulate("burst"), model=SpyLLM())
+    assert "never restate a supported mechanism as an unsupported claim" in seen["prompt"]
+    assert "Leave unsupported_claims empty" in seen["prompt"]

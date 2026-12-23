@@ -62,6 +62,8 @@ class Line:
         self.result = None
         self.execution = []
         self.requested_model = False
+        self.first_error = None
+        self.changed = datetime.now(timezone.utc)
         self.trend = deque(maxlen=40)
         self.configure(None)
         self.tick()
@@ -109,6 +111,7 @@ class Line:
         self.phase = "Monitoring"
         self.since = self.ticks
         self.changed = datetime.now(timezone.utc)
+        self.first_error = None
         self.log("Control applied", FAULTS[fault] + " · " + site)
 
     def restore(self):
@@ -173,6 +176,8 @@ class Line:
             self.log("Recovered", "All queued updates are published.")
         if self.phase == "Monitoring":
             if t == self.since + 1:
+                if self.first_error is None:
+                    self.first_error = datetime.now(timezone.utc)
                 self.log("Scan ingestion degraded", self.error_summary())
             if self.lag > 5:
                 self.phase = "Alert"
@@ -217,7 +222,7 @@ class Line:
             )
 
         cause = self.changed
-        error = self.first_error
+        error = self.first_error or cause
         s = self.stats
         errors = dict.fromkeys(TOOLS["get_recent_errors"], 0)
         errors.update(

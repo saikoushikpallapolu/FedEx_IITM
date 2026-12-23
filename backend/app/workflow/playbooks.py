@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from typing import Callable
 
+from ..failure_modules.api_failure.normalize import REQUEST_RATE_SPIKE_RATIO
+
 
 @dataclass(frozen=True)
 class Book:
@@ -59,7 +61,8 @@ BOOKS = [
         "Requests were rate limited",
         {
             "get_api_metrics": lambda d: (
-                d["request_rate"] > d["baseline_request_rate"]
+                d["request_rate"]
+                > d["baseline_request_rate"] * REQUEST_RATE_SPIKE_RATIO
                 and d["status_counts"]["429"] > 0
             ),
             "get_quota_history": lambda d: d["previous_quota"] == d["current_quota"],
@@ -137,7 +140,7 @@ BOOKS = [
         "Queue reads timed out",
         {
             "get_cloud_health": lambda d: (
-                d["regional_errors"] > 0 and d["affected_zones"] > 1
+                d["regional_errors"] > 0 and d["affected_zones"] >= 1
             ),
             "get_access_audit": lambda d: d["denied_requests"] == 0,
         },

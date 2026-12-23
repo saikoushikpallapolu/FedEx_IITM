@@ -139,7 +139,18 @@ class Investigation:
         probe = check.get("independent_lag_min")
         self.triage = "uncertain"
         self.severity = "Unrated"
+        self.severity_basis = {}
         limit = self.a.threshold_min
+        self.graph = self.values.get("get_dependencies", {"nodes": [], "edges": []})
+        for edge in self.graph["edges"]:
+            edge["source_evidence_ids"] = [self.records["get_dependencies"].id]
+        downstream = sorted(
+            {
+                e["target"]
+                for e in self.graph["edges"]
+                if e.get("source") == self.a.component
+            }
+        )
         if (
             self.lag is not None
             and probe is not None
@@ -149,10 +160,33 @@ class Investigation:
         ):
             if min(self.lag, probe) > limit:
                 self.triage = "incident"
-                self.severity = (
-                    "Critical"
-                    if (self.volume or 0) >= 1000 or self.lag >= limit * 3
-                    else "High"
+                vol = self.volume or 0
+                if vol >= 1000 or self.lag >= limit * 3:
+                    self.severity = "Critical"
+                    rule = "affected_updates >= 1000 or lag_min >= 3x SLA target"
+                elif vol >= 300 or self.lag >= limit * 2:
+                    self.severity = "High"
+                    rule = "affected_updates >= 300 or lag_min >= 2x SLA target"
+                elif vol >= 50 or self.lag > limit:
+                    self.severity = "Medium"
+                    rule = "affected_updates >= 50 or lag_min > SLA target"
+                else:
+                    self.severity = "Low"
+                    rule = "confirmed SLA breach with minor volume"
+                self.severity_basis = dict(
+                    component=self.a.component,
+                    component_criticality="high" if downstream else "standard",
+                    downstream_dependencies=downstream,
+                    downstream_count=len(downstream),
+                    lag_min=self.lag,
+                    sla_target_min=limit,
+                    lag_ratio=round(self.lag / limit, 2) if limit > 0 else None,
+                    affected_updates=self.volume,
+                    rule=rule,
+                    summary=(
+                        f"{self.severity}: {self.a.component} lag {self.lag} min vs "
+                        f"{limit} min SLA ({vol} affected updates, {len(downstream)} downstream dependencies)"
+                    ),
                 )
             elif (
                 max(self.lag, probe) <= limit
@@ -164,6 +198,27 @@ class Investigation:
             ):
                 self.triage = "false_alarm"
                 self.severity = "Normal"
+                self.severity_basis = dict(
+                    component=self.a.component,
+                    downstream_dependencies=downstream,
+                    downstream_count=len(downstream),
+                    lag_min=self.lag,
+                    sla_target_min=limit,
+                    affected_updates=self.volume,
+                    rule="two independent sources show lag <= SLA, zero affected updates, completed scans > 0, and all error counters zero",
+                    summary=f"Normal: healthy activity independently verified for {self.a.component}",
+                )
+        if not self.severity_basis:
+            self.severity_basis = dict(
+                component=self.a.component,
+                downstream_dependencies=downstream,
+                downstream_count=len(downstream),
+                lag_min=self.lag,
+                sla_target_min=limit,
+                affected_updates=self.volume,
+                rule="independent confirmation of tracking lag unavailable or incomplete",
+                summary="Unrated: insufficient independent evidence to verify SLA impact",
+            )
         if self.triage == "uncertain":
             self.gaps.append("Independent confirmation of tracking lag")
         self.step(
@@ -171,9 +226,6 @@ class Investigation:
             f"{self.triage.replace('_', ' ')} · {self.severity} · lag {self.lag} min · independent check {probe} min · target {limit} min",
             [self.records[k].id for k in BASE[:2] if k in self.values],
         )
-        self.graph = self.values.get("get_dependencies", {"nodes": [], "edges": []})
-        for edge in self.graph["edges"]:
-            edge["source_evidence_ids"] = [self.records["get_dependencies"].id]
 
     async def hypothesize(self):
         self.active, keys = propose(self.values)
@@ -572,6 +624,7 @@ class Investigation:
             ),
             triage=self.triage,
             severity=self.severity,
+            severity_basis=self.severity_basis,
             status=status,
             lag=self.lag,
             affected_updates=self.volume,
