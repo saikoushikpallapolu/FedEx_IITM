@@ -1,3 +1,4 @@
+import type { EvidenceFrame } from './InvestigationMap'
 import { useEffect, useState } from 'react'
 import { Sparkles, Workflow, RotateCcw } from 'lucide-react'
 import './agent.css'
@@ -22,7 +23,7 @@ export type Review = {
   contradicting_evidence_ids?: string[]
 }
 type Step = { step: string; detail: string }
-export type Visit = {
+export type Visit = EvidenceFrame & {
   node: string
   status: string
   ms?: number
@@ -268,7 +269,7 @@ export function AgentFlow({
       <div className="line">
         <strong>
           <Workflow />
-          LangGraph · {status}
+          Technical trace · LangGraph · {status}
         </strong>
         {last && phase !== 'Investigating' && (
           <button

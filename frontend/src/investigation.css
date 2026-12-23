@@ -1,0 +1,216 @@
+.inquiry {
+  --mint: #6ee7c7;
+  --peach: #ffad8e;
+  --lilac: #d7ccef;
+  --gutter: 17%;
+  font-size: 13px;
+}
+.inquiry .rerun,
+.ibase button {
+  background: #ffffff10;
+  color: #f4eeff;
+  font-size: 12px;
+  padding: 6px 9px;
+  font-weight: 500;
+}
+.inquiry .rerun:hover,
+.ibase button:hover {
+  background: #ffffff25;
+}
+.inquiry .inow {
+  color: #e3daf8;
+  margin: 7px 0 16px;
+  line-height: 1.45;
+}
+.iempty {
+  text-align: center;
+  max-width: 360px;
+  margin: 48px auto;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.iempty svg {
+  width: 38px;
+  height: 38px;
+  color: #c897fe;
+}
+.iempty p,
+.igrid p {
+  color: #cfc8df;
+}
+.ilabel {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #c3b7df;
+  font-weight: 650;
+}
+.ibase {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin: 6px 0 18px;
+}
+.ibase button {
+  font-size: 11px;
+}
+.igrid,
+.ititles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  position: relative;
+}
+.igrid {
+  margin: 9px 0 12px;
+}
+.igrid > svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-width: 1.7px;
+}
+.igrid > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 8px;
+}
+.igrid button {
+  display: block;
+  text-align: left;
+  border: 1px solid #655884;
+  border-radius: 11px;
+  background: #302949;
+  color: white;
+  padding: 9px 12px;
+  line-height: 1.33;
+  font-size: 13px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.igrid button span {
+  display: block;
+  font-size: 11px;
+  color: var(--lilac);
+  margin-bottom: 4px;
+  font-weight: 550;
+}
+.igrid .confirmed {
+  background: #203d42;
+  border-color: var(--mint);
+}
+.igrid .confirmed span,
+.ikey span:first-child {
+  color: var(--mint);
+}
+.igrid .contradicted span,
+.ikey span:nth-child(2) {
+  color: var(--peach);
+}
+.igrid button:hover,
+.igrid button[aria-pressed='true'] {
+  box-shadow: 0 0 0 1px #dec2ff;
+  border-color: #dec2ff;
+  background: #483964;
+}
+.igrid .iread {
+  background: #26213f;
+}
+.igrid .dim {
+  opacity: 0.56;
+}
+.ikey,
+.ifoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 11px;
+  color: var(--lilac);
+  margin: 12px 0;
+}
+.ikey span:before {
+  content: '';
+  display: inline-block;
+  width: 15px;
+  border-top: 2px solid currentColor;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.ikey span:last-child:before {
+  border-top-style: dashed;
+}
+.ifoot {
+  margin-bottom: 0;
+}
+.idrawer {
+  margin: 0 0 0 auto;
+  width: min(440px, 98vw);
+  max-height: 100dvh;
+  height: 100dvh;
+  box-sizing: border-box;
+  background: white;
+  color: #211b36;
+  border-radius: 16px 0 0 16px;
+  overflow-wrap: anywhere;
+}
+.idrawer h3 {
+  font-size: 14px;
+  margin-top: 22px;
+}
+.idrawer p {
+  margin-top: 6px;
+}
+.idrawer small {
+  display: block;
+  margin: 6px 0;
+  color: var(--muted);
+}
+.idrawer dl {
+  background: #f5f3fa;
+  border-radius: 10px;
+  padding: 6px 12px;
+  margin: 8px 0;
+}
+.idrawer dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+}
+.idrawer dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
+.idrawer dt:first-letter {
+  text-transform: uppercase;
+}
+.idrawer .primary {
+  margin: 20px 0;
+}
+.vertex.checking rect {
+  stroke: #eacaff;
+  stroke-width: 3px;
+  filter: drop-shadow(0 0 6px #c993ff);
+}
+@media (max-width: 560px) {
+  .inquiry {
+    --gutter: 10%;
+    padding: 14px;
+  }
+  .igrid button {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .igrid button span {
+    font-size: 10px;
+  }
+  .ilabel {
+    letter-spacing: 0.4px;
+  }
+}

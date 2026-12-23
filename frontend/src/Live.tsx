@@ -1,4 +1,5 @@
-import { AgentFlow, Responses, type Visit, type Review } from './AgentFlow'
+import InvestigationMap, { nowChecking, type Read } from './InvestigationMap'
+import { Responses, type Visit, type Review } from './AgentFlow'
 import { useState, useEffect, useRef } from 'react'
 import {
   Boxes,
@@ -64,7 +65,25 @@ type NodeInfo = {
   tone: Tone
   tools: string[]
 }
-function Flow({ s, down }: { s: Line; down: boolean }) {
+function Flow({
+  s,
+  down,
+  linked,
+  clear,
+}: {
+  s: Line
+  down: boolean
+  linked?: Read
+  clear: () => void
+}) {
+  const last = s.execution?.at(-1)
+  const working = last?.status === 'running'
+  const reviewing = working ? (last.review_tools ?? []) : []
+  const checking = working ? (last.checks ?? []) : []
+  const currentTools = linked
+    ? [linked.tool]
+    : [...reviewing, ...checking.map((c) => c.tool)]
+
   const [selected, select] = useState(''),
     [large, expand] = useState(false)
   const panel = useRef<HTMLElement>(null)
@@ -144,7 +163,7 @@ function Flow({ s, down }: { s: Line; down: boolean }) {
     180,
     s.published + ' / sec',
     s.errors || 'The worker validates and publishes scan events.',
-    ['get_recent_errors', 'get_api_responses'],
+    ['get_recent_errors', 'get_api_responses', 'get_infrastructure'],
     failed ? 'error' : 'ok',
   )
   add(
@@ -201,7 +220,13 @@ function Flow({ s, down }: { s: Line; down: boolean }) {
     307,
     info(api),
     'Compare request rate, quota changes, response codes and peer health before assigning blame.',
-    ['get_quota_history', 'get_api_metrics', 'get_provider_health'],
+    [
+      'get_quota_history',
+      'get_api_metrics',
+      'get_provider_health',
+      'get_retry_history',
+      'get_peer_consumer_health',
+    ],
     api,
   )
   add(
@@ -250,8 +275,16 @@ function Flow({ s, down }: { s: Line; down: boolean }) {
     ['tracking-view', 'alerts', 'M703 190C732 190 712 250 743 250'],
   ]
   const byId = (id: string) => nodes.find((n) => n.id === id)!
+  const highlighted = nodes.filter(
+    (n) =>
+      currentTools.some((t) => n.tools.includes(t)) ||
+      n.id === linked?.component ||
+      (currentTools.includes('get_dependencies') && n.tools.length > 0),
+  )
   const focus =
     byId(selected) ||
+    (linked?.component && byId(linked.component)) ||
+    highlighted[0] ||
     nodes.find((n) => n.tone === 'origin') ||
     nodes.find((n) => n.tone === 'suspect') ||
     byId(s.pending ? 'queue' : 'tracking-view')
@@ -280,7 +313,11 @@ function Flow({ s, down }: { s: Line; down: boolean }) {
       <div className="line">
         <strong aria-live="polite">
           <Radio />
-          {headline}
+          {linked
+            ? 'Evidence · ' + linked.label
+            : working
+              ? nowChecking(s.execution ?? [], s.phase)
+              : headline}
         </strong>
         <button
           onClick={() => expand(!large)}
@@ -333,7 +370,12 @@ function Flow({ s, down }: { s: Line; down: boolean }) {
           {nodes.map(({ id, name, x, y, icon: Icon, tone, value }) => (
             <g
               key={id}
-              className={'vertex ' + tone + (focus.id === id ? ' focused' : '')}
+              className={
+                'vertex ' +
+                tone +
+                (focus.id === id ? ' focused' : '') +
+                (highlighted.some((n) => n.id === id) ? ' checking' : '')
+              }
               role="button"
               tabIndex={0}
               aria-label={name + ' · ' + value}
@@ -372,7 +414,15 @@ function Flow({ s, down }: { s: Line; down: boolean }) {
       </div>
       <div className="mapnote">
         <b>{focus.name}</b>
+        {linked && (
+          <span>
+            {' '}
+            {linked.component || linked.tool} ·{' '}
+            {linked.evidence_id || linked.status} ·{' '}
+          </span>
+        )}
         {focus.info}
+        {linked && <button onClick={clear}>Clear highlight</button>}
         {selected && <button onClick={() => select('')}>Auto focus</button>}
         {s.fault &&
           reads.map((e) => (
@@ -390,6 +440,7 @@ function Flow({ s, down }: { s: Line; down: boolean }) {
 export default function Live({ hubs, show, preset }: Props) {
   const [s, set] = useState<Line>(),
     [fault, choice] = useState('quota'),
+    [linked, link] = useState<Read>(),
     [agent, switchFlow] = useState(false),
     [site, hub] = useState('MEM'),
     [preference, mode] = useState<boolean>(),
@@ -410,7 +461,8 @@ export default function Live({ hubs, show, preset }: Props) {
   const rev = useRef(0)
   useEffect(() => {
     let mounted = true,
-      timer = 0
+      timer = 0,
+      interval = 800
     async function poll() {
       const v = rev.current
       try {
@@ -421,13 +473,15 @@ export default function Live({ hubs, show, preset }: Props) {
         if (!response.ok) throw Error()
         const line = await response.json()
         if (mounted && v === rev.current) {
+          if (!line.execution?.length) link(undefined)
+          interval = line.phase === 'Investigating' ? 200 : 800
           set(line)
           offline(false)
         }
       } catch {
         if (mounted) offline(true)
       }
-      if (mounted) timer = window.setTimeout(poll, 800)
+      if (mounted) timer = window.setTimeout(poll, interval)
     }
     poll()
     return () => {
@@ -451,6 +505,7 @@ export default function Live({ hubs, show, preset }: Props) {
       const data = await res.json()
       if (!res.ok) throw Error(data.detail)
       rev.current++
+      link(undefined)
       set(data)
       offline(false)
     } catch (e) {
@@ -497,21 +552,40 @@ export default function Live({ hubs, show, preset }: Props) {
         </div>
       )}
       <div className="flowtoggle" role="group" aria-label="Graph view">
-        <button aria-pressed={!agent} onClick={() => switchFlow(false)}>
+        <button
+          aria-pressed={!agent}
+          onClick={() => {
+            link(undefined)
+            switchFlow(false)
+          }}
+        >
           <Route />
           Production flow
         </button>
         <button aria-pressed={agent} onClick={() => switchFlow(true)}>
           <Activity />
-          LangGraph investigation
+          Investigation map
         </button>
       </div>
       <div className="livegrid">
         <div>
           {agent ? (
-            <AgentFlow visits={s.execution ?? []} phase={s.phase} />
+            <InvestigationMap
+              key={s.execution?.length ? 'trace' : 'new'}
+              visits={s.execution ?? []}
+              phase={s.phase}
+              locate={(c) => {
+                link(c)
+                switchFlow(false)
+              }}
+            />
           ) : (
-            <Flow s={s} down={down} />
+            <Flow
+              s={s}
+              down={down}
+              linked={linked}
+              clear={() => link(undefined)}
+            />
           )}
           <div className="strip">
             <div>

@@ -51,6 +51,7 @@ class Investigation:
         self.gaps = []
         self.reads = set()
         self.selected = BASE
+        self.ranked_keys = []
         self.scores = {}
         self.warnings = []
         self.challenged = False
@@ -111,17 +112,55 @@ class Investigation:
         row["ms"] = round((time.monotonic() - start) * 1000, 2)
         return row
 
+    def describe_read(self, name):
+        # Explain the actual ranking inputs, including broad searches outside
+        # the initial shortlist. Suggested tools alone never count as reads.
+        reasons = dict(zip(self.plan["tools"], self.plan.get("reasons", [])))
+        targets = [k for k in self.ranked_keys if name in INDEX[k].tools]
+        return dict(
+            tool=name, label=LABELS[name], round=self.round, status="reading",
+            targets=[INDEX[k].title for k in targets],
+            suggested=name in self.plan["tools"][:4],
+            rationale=reasons.get(name) if name in self.plan["tools"][:4] else None,
+        )
+
+    def branches(self):
+        verified = {p["key"] for p in self.reports if p["report"]["root_cause"]}
+        signals = self.values.get("get_recent_errors", {})
+        rows = []
+        for key in self.books:
+            b = INDEX[key]
+            votes = {k: v for k, v in evaluate(b, self.values).items() if k in self.reads}
+            if b.signal in signals:
+                votes["get_recent_errors"] = "SUPPORTS" if signals[b.signal] else "CONTRADICTS"
+            rows.append(dict(
+                key=key, title=b.title, domain=b.domain, votes=votes,
+                signal=b.signal, effect=b.effect, rival=b.rival,
+                proposed=key in self.plan["hypotheses"][:4],
+                state="confirmed" if key in verified else self.test(b),
+            ))
+        return rows
+
     async def collect(self):
         self.round += 1
         remaining = self.limit - len(self.calls)
         names = [n for n in self.selected if n in TOOLS and n not in self.reads][
             : min(4, remaining)
         ]
+        visit = self.execution[-1]
+        visit["checks"] = [self.describe_read(name) for name in names]
         self.reads.update(names)  # Reserve all slots before dispatch.
         rows = await asyncio.gather(
             *(self.fetch(n, len(self.calls) + i + 1) for i, n in enumerate(names))
         )
         self.calls.extend(rows)
+        for check, row in zip(visit["checks"], rows):
+            check.update(row)
+            ev = self.records.get(row["tool"])
+            if ev:
+                check.update(component=ev.component, source=ev.source_ref,
+                             event_time=ev.event_time.isoformat(),
+                             values=self.values.get(row["tool"], {}))
         for row in rows:
             if row["status"] != "ok":
                 self.gaps.append(row["label"] + " (" + row["status"] + ")")
@@ -177,6 +216,7 @@ class Investigation:
 
     async def hypothesize(self):
         self.active, keys = propose(self.values)
+        self.execution[-1]["signals"] = list(dict.fromkeys(INDEX[k].effect for k in self.active))
         if self.model.client and time.monotonic() + 1 < self.deadline:
             try:
                 async with asyncio.timeout(
@@ -221,9 +261,11 @@ class Investigation:
             changed = [f"{name} · {self.test(INDEX[name])}" for name in self.books]
             self.step("Reassess alternatives", ", ".join(changed))
         pending = self.active or self.books
+        self.ranked_keys = pending
         self.scores = rank(pending, self.reads, self.plan["tools"])
         # Broaden the search if initial hypotheses lack a discriminating signal.
         if not self.scores and not self.active:
+            self.ranked_keys = list(INDEX)
             self.scores = rank(list(INDEX), self.reads, self.plan["tools"])
         if (
             not self.scores
@@ -233,6 +275,7 @@ class Investigation:
                 or all(self.test(INDEX[k]) == "contradicted" for k in self.active)
             )
         ):
+            self.ranked_keys = self.books
             self.scores = rank(self.books, self.reads, self.plan["tools"])
         self.selected = list(self.scores)[:4]
         if time.monotonic() + 0.03 >= self.deadline:
@@ -468,6 +511,8 @@ class Investigation:
             if time.monotonic() >= self.deadline:
                 self.reason = "Deadline reached"
                 break
+            self.execution[-1]["reviewing"] = INDEX[key].title
+            self.execution[-1]["review_tools"] = [t for t in INDEX[key].tools if t in self.values]
             before = len(self.model.log)
             if self.model.client and before < 2:
                 self.step(
@@ -645,7 +690,12 @@ def compile_graph():
                 if asyncio.iscoroutine(result):
                     result = await result
                 visit["status"] = "done"
+                if name in ("hypothesize", "collect", "verify", "report"):
+                    visit["branches"] = job.branches()
                 if name == "report":
+                    visit["verdict"] = result["status"]
+                    visit["causes"] = result["root_causes"]
+                    visit["missing"] = result["missing"]
                     return {"result": result}
                 return {"job": job}
             except BaseException:

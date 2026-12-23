@@ -1,3 +1,4 @@
+import InvestigationMap from './InvestigationMap'
 import {
   AgentFlow,
   Responses,
@@ -751,7 +752,21 @@ function RunView({
       {tab === 'Investigation log' && (
         <>
           {!!r.execution?.length && (
-            <AgentFlow key={r.id} visits={r.execution} phase="Recorded" />
+            <>
+              {r.execution.some((v) => v.checks?.length) && (
+                <InvestigationMap
+                  key={r.id}
+                  visits={r.execution}
+                  phase="Recorded"
+                />
+              )}
+              <details className="card">
+                <summary>
+                  Technical trace · LangGraph <ChevronDown />
+                </summary>
+                <AgentFlow key={r.id} visits={r.execution} phase="Recorded" />
+              </details>
+            </>
           )}
           <section className="card">
             <h3>Investigation timeline</h3>
