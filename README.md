@@ -2,7 +2,7 @@
 
 **Evidence-backed incident investigation for shipment data pipelines**
 
-KaasaK Squad · Shaastra 2027 FedEx Hackathon
+KassaK Squad · Shaastra 2027 FedEx Hackathon
 
 [Live prototype](https://relay-shaastra.pages.dev/) · [Product demo](Relay-Product-Demo.mp4) · [Technical design](docs/Relay_Technical_Design_Document.pdf) · [Sample investigation](docs/traces/quota.json)
 
