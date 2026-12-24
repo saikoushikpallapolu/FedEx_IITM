@@ -153,8 +153,11 @@ def inspect(db, selected=None):
         for column in node["columns"]:
             if column["id"] == selected and column["indexed"]:
                 table = sql.Identifier(node["schema"], node["name"])
+                # A SELECT takes an access-share lock and accepts a grant on
+                # the target column alone. LOCK TABLE requires table-level SELECT.
+                field = sql.Identifier(column["name"])
                 db.execute(
-                    sql.SQL("LOCK TABLE ONLY {} IN ACCESS SHARE MODE").format(table)
+                    sql.SQL("SELECT {} FROM ONLY {} LIMIT 0").format(field, table)
                 )
                 if db.execute(
                     "SELECT to_regclass(%s)::oid", (table.as_string(db),)
@@ -162,7 +165,7 @@ def inspect(db, selected=None):
                     raise ValueError
                 query = sql.SQL("""SELECT clock_timestamp(), (SELECT {f} FROM ONLY {t}
                     WHERE {f} IS NOT NULL ORDER BY {f} DESC LIMIT 1)""").format(
-                    f=sql.Identifier(column["name"]), t=table
+                    f=field, t=table
                 )
                 now, last = db.execute(query).fetchone()
                 return graph, now, last

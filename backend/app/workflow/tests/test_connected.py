@@ -141,7 +141,7 @@ def test_real_postgres(monkeypatch):
         assert len(p["graph"]["edges"]) == 1
         selection = {
             "preview": p["preview"],
-            "target": p["targets"][0]["id"],
+            "target": next(t["id"] for t in p["targets"] if t["label"].endswith(".published_at")),
             "seconds": 10,
         }
         row = client.post(path, json=selection).json()[0]
@@ -176,6 +176,13 @@ def test_real_postgres(monkeypatch):
             db.execute("SELECT relay_lab.heartbeat()")
         assert check()["status"] == "Verifying recovery"
         assert check()["status"] == "Recovered"
+        with local() as db:
+            db.execute("REVOKE SELECT ON relay_lab.tracking_updates FROM relay_observer")
+            db.execute(
+                "GRANT SELECT (scan_id, published_at) ON relay_lab.tracking_updates TO relay_observer"
+            )
+        assert check()["status"] == "Healthy"
+
         with local() as db:
             db.execute("GRANT INSERT ON relay_lab.scans TO relay_observer")
         assert check()["paused"]
