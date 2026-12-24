@@ -1,0 +1,108 @@
+.connect {
+  max-width: 1100px;
+  margin: auto;
+  padding: 32px 5vw;
+  overflow-wrap: anywhere;
+}
+.connect .mast,
+.connect button,
+.connect a {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+}
+.connect .mast {
+  display: flex;
+  font-size: 21px;
+}
+.connect .mast span {
+  margin-right: auto;
+  font-size: 14px;
+  color: #68677b;
+}
+.connect section,
+.connect article,
+.connect details {
+  background: white;
+  border: 1px solid #e5e4ed;
+  padding: 22px;
+  border-radius: 16px;
+  margin: 16px 0;
+}
+.connect .welcome {
+  padding: 10% 6%;
+  background: linear-gradient(145deg, #fff, #eee7ff);
+}
+.connect h1 {
+  font-size: clamp(28px, 4vw, 52px);
+  letter-spacing: -0.04em;
+  margin: 14px 0;
+}
+.connect p {
+  margin: 12px 0;
+  color: #575269;
+}
+.connect p[role='alert'] {
+  color: #a32335;
+}
+.connect button,
+.connect a,
+.connect input,
+.connect select {
+  padding: 11px 15px;
+  border: 1px solid #d7d2e4;
+  background: #fff;
+  border-radius: 10px;
+  margin: 8px 8px 8px 0;
+  color: #472976;
+  font: inherit;
+  max-width: 100%;
+}
+.connect button:hover,
+.connect button[aria-pressed='true'] {
+  border-color: #643ec1;
+  background: #f4f1ff;
+}
+.connect button.go {
+  background: #5229a0;
+  color: white;
+}
+.connect label,
+.connect small {
+  display: block;
+  margin: 10px 0;
+}
+.connect input:not([type='checkbox']),
+.connect select {
+  display: block;
+  width: 100%;
+}
+.connect .nodes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr));
+  gap: 10px;
+}
+.connect .nodes > * {
+  display: block;
+  text-align: left;
+  background: #f9f8ff;
+  margin: 0;
+  padding: 16px;
+}
+.connect .nodes .incident {
+  background: #fff0f2;
+  color: #9d202c;
+  box-shadow: 0 0 16px #ed354650;
+  border-color: #e94458;
+}
+.connect summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.connect small {
+  color: #6a6084;
+}
+.connect .edge {
+  color: #6a6084;
+}

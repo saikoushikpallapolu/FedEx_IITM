@@ -1,8 +1,17 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import ConnectDatabase from './ConnectDatabase'
 import Workspace from './Workspace'
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Workspace />
+    {import.meta.env.VITE_RELAY_API &&
+    !(
+      ['localhost', '127.0.0.1'].includes(location.hostname) &&
+      location.search === '?simulator'
+    ) ? (
+      <ConnectDatabase />
+    ) : (
+      <Workspace />
+    )}
   </StrictMode>,
 )
