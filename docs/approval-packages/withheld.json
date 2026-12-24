@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "incident_id": "INC-447BAF6D06",
+  "source_trace": "../traces/withheld.json",
+  "scope": "Synthetic sandbox fixture only",
+  "diagnosis": "Inconclusive",
+  "observed_impact": {
+    "lag_minutes": 14,
+    "affected_updates": 1840
+  },
+  "approval": {
+    "state": "more_information_required",
+    "decision": null,
+    "reviewer": null,
+    "reviewed_at": null,
+    "allowed_decisions": [
+      "request_more_information"
+    ],
+    "preconditions": []
+  },
+  "recommendations": [],
+  "missing_evidence": [
+    "Provider quota history (denied)"
+  ],
+  "required_follow_up": [
+    "Request read-only quota and configuration history for scan-feed within the incident window.",
+    "Confirm scope and UTC event time, then rerun against observed demand and HTTP 429 responses.",
+    "Keep quota and schema settings unchanged while the cause remains inconclusive."
+  ],
+  "execution": {
+    "status": "not_executed",
+    "actions_executed": 0
+  }
+}

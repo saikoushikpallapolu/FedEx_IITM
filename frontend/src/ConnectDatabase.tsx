@@ -242,7 +242,6 @@ export default function ConnectDatabase() {
       string,
       string
     >
-    if (!p) form.reset()
     void run(async () => {
       if (!token) {
         const r = await fetch(auth + '/auth/v1/' + (email ? 'verify' : 'otp'), {
@@ -260,8 +259,11 @@ export default function ConnectDatabase() {
           setLoading(true)
           setToken((await r.json()).access_token)
         } else setEmail(fields.email)
-      } else if (!p) setP(await request('connections/preview', token, fields))
-      else {
+      } else if (!p) {
+        const preview: Preview = await request('connections/preview', token, fields)
+        form.reset()
+        setP(preview)
+      } else {
         setM(
           (
             await request(path, token, {
@@ -384,12 +386,31 @@ export default function ConnectDatabase() {
                   ) : !p ? (
                     <>
                       <p>
-                        In Supabase, open Connect → Session pooler. Paste a
-                        PostgreSQL URL using relay_observer.PROJECT_REF on port
-                        5432 or relay_observer for direct connections. Use a
-                        dedicated read-only login. Never paste an owner password
-                        or API key.
+                        Connect a Supabase test project using its dedicated read-only
+                        <code> relay_observer</code> login. If you just want to try Relay,
+                        <a href="/?demo"> open the shipment sandbox</a> without database credentials.
                       </p>
+                      <details>
+                        <summary>Find and format the connection URL</summary>
+                        <p>
+                          In Supabase, open <strong>Connect → Session pooler</strong>.
+                          Copy the host and project reference from the URI. Use port
+                          5432 and replace the default database owner with
+                          <code> relay_observer.PROJECT_REF</code>.
+                        </p>
+                        <p>
+                          <code style={{ overflowWrap: 'anywhere' }}>
+                            postgresql://relay_observer.PROJECT_REF@POOLER_HOST:5432/postgres
+                          </code>
+                        </p>
+                        <p>
+                          Enter the observer password separately below. If the URL
+                          already includes it, leave the password field blank. For
+                          a direct Supabase endpoint, use <code>relay_observer</code>
+                          {' '}as the username. Keep owner passwords and API keys out
+                          of this form.
+                        </p>
+                      </details>
                       {local && (
                         <p>
                           Local preview · Your browser profile owns this

@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "incident_id": "INC-B39CFCB8EF",
+  "source_trace": "../traces/compound.json",
+  "scope": "Synthetic sandbox fixture only",
+  "diagnosis": "Supported",
+  "observed_impact": {
+    "lag_minutes": 14,
+    "affected_updates": 1840
+  },
+  "approval": {
+    "state": "pending_human_review",
+    "decision": null,
+    "reviewer": null,
+    "reviewed_at": null,
+    "allowed_decisions": [
+      "approve",
+      "reject",
+      "request_more_information"
+    ],
+    "preconditions": [
+      "Verify evidence and capacity, confirm component ownership, and capture the pre-change configuration."
+    ]
+  },
+  "recommendations": [
+    {
+      "title": "Restore the previous scan quota",
+      "change": "In the isolated fixture, restore the scan-feed quota from 2,000 to the previously observed 10,000 for the same measurement window. Confirm the scope and approved capacity with the provider owner first.",
+      "targets": [
+        "scan-feed quota setting",
+        "scan-ingest queue",
+        "tracking-view output"
+      ],
+      "risks": "Higher throughput can overload the scan worker or exceed the approved provider allocation.",
+      "validation": [
+        "Compare HTTP 429 rate and accepted throughput at the same request rate against the pre-change baseline.",
+        "Confirm the backlog drains, output timestamps advance and tracking lag returns below the configured alert threshold."
+      ],
+      "rollback": "Restore the recorded pre-change quota setting if resource saturation or error rates rise. Pause the rollout and review the capacity evidence with the owner.",
+      "cause": "A lower API quota blocked scan updates",
+      "confidence": "supported/moderate",
+      "causal_path": [
+        "scan-feed",
+        "scan-ingest",
+        "tracking-view"
+      ],
+      "evidence_ids": [
+        "E05",
+        "E06",
+        "E07",
+        "E08",
+        "E09",
+        "E04",
+        "E01",
+        "E02",
+        "E03"
+      ]
+    },
+    {
+      "title": "Restore compatibility with the scan contract",
+      "change": "Diff the last successful contract against the failing revision, identify the removed required field, and stage a rollback to the last compatible publisher contract. Confirm the actual field and version before approval.",
+      "targets": [
+        "scan-contract publisher schema",
+        "scan-ingest consumer",
+        "tracking-view output"
+      ],
+      "risks": "Reverting a schema can disrupt consumers that already rely on the new revision. Replayed scans may duplicate events.",
+      "validation": [
+        "Replay representative synthetic scans against both contract revisions and check that required fields are accepted.",
+        "Compare accepted counts and tracking freshness, and check for duplicate events before widening the change."
+      ],
+      "rollback": "Save the exact publisher version and configuration before staging. Revert to that version if compatibility or duplication checks fail.",
+      "cause": "A required field was removed",
+      "confidence": "supported/moderate",
+      "causal_path": [
+        "scan-contract",
+        "scan-ingest",
+        "tracking-view"
+      ],
+      "evidence_ids": [
+        "E10",
+        "E11",
+        "E04",
+        "E01",
+        "E02",
+        "E03"
+      ]
+    }
+  ],
+  "missing_evidence": [],
+  "required_follow_up": [],
+  "execution": {
+    "status": "not_executed",
+    "actions_executed": 0
+  }
+}

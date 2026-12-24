@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "incident_id": "INC-AA855E081C",
+  "source_trace": "../traces/sales.json",
+  "scope": "Synthetic sandbox fixture only",
+  "diagnosis": "Supported",
+  "observed_impact": {
+    "lag_minutes": 18,
+    "affected_updates": 500
+  },
+  "approval": {
+    "state": "pending_human_review",
+    "decision": null,
+    "reviewer": null,
+    "reviewed_at": null,
+    "allowed_decisions": [
+      "approve",
+      "reject",
+      "request_more_information"
+    ],
+    "preconditions": [
+      "Verify evidence and capacity, confirm component ownership, and capture the pre-change configuration."
+    ]
+  },
+  "recommendations": [
+    {
+      "title": "Reconcile the sales transform with the orders schema",
+      "change": "In a disposable copy of the sales fixture, restore the last compatible orders projection for gross_cents, or map the transform to its verified replacement after checking cents, currency and aggregation semantics.",
+      "targets": [
+        "orders projection",
+        "sales-transform aggregation",
+        "sales-dashboard refresh"
+      ],
+      "risks": "An incorrect replacement can silently change financial totals or mix units.",
+      "validation": [
+        "Replay the same batch in isolated SQLite and confirm the aggregation completes.",
+        "Reconcile the output total and row count against known fixture values before publishing the refresh."
+      ],
+      "rollback": "Discard the fixture copy or restore the previous transform revision and keep the last verified dashboard output.",
+      "cause": "A required field was removed",
+      "confidence": "supported/moderate",
+      "causal_path": [
+        "orders",
+        "sales-transform",
+        "sales-dashboard"
+      ],
+      "evidence_ids": [
+        "E05",
+        "E06",
+        "E04",
+        "E01",
+        "E02",
+        "E03"
+      ]
+    }
+  ],
+  "missing_evidence": [],
+  "required_follow_up": [],
+  "execution": {
+    "status": "not_executed",
+    "actions_executed": 0
+  }
+}
