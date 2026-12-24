@@ -437,7 +437,7 @@ export default function DemoDashboard({
               </button>
             ))}
           </nav>
-          {!manage && !hosted && (
+          {!manage && (
             <button
               className="outline"
               onClick={() => location.assign('/?connect')}

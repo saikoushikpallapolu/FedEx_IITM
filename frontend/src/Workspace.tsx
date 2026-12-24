@@ -1026,6 +1026,7 @@ export default function Workspace() {
             Relay
           </div>
           <nav>
+            {import.meta.env.VITE_RELAY_API === 'same-origin' && <button onClick={() => location.assign('/')}>Home</button>}
             {[
               ['Live flow', Radio],
               ['Investigation', Activity],
@@ -1058,7 +1059,7 @@ export default function Workspace() {
             {error} <button onClick={() => location.reload()}>Reload</button>
           </div>
         )}
-        {loading && <p role="status">Loading investigations…</p>}
+        {loading && <p role="status">Loading investigations… {import.meta.env.VITE_RELAY_API === 'same-origin' && 'The free server may take a minute to wake up.'}</p>}
         {busy && (
           <div className="busy" role="status">
             <Workflow />

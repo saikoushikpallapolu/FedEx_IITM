@@ -6,7 +6,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {import.meta.env.VITE_RELAY_API &&
     !(
-      ['localhost', '127.0.0.1'].includes(location.hostname) &&
+      (import.meta.env.VITE_RELAY_API === 'same-origin' || ['localhost', '127.0.0.1'].includes(location.hostname)) &&
       location.search === '?simulator'
     ) ? (
       <ConnectDatabase />

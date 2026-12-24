@@ -163,7 +163,7 @@ export default function ConnectDatabase() {
   const mode =
     location.search === '?demo'
       ? 'demo'
-      : !hosted && location.search === '?connect'
+      : location.search === '?connect'
         ? 'connect'
         : ''
   const [token, setToken] = useState(() =>
@@ -175,6 +175,22 @@ export default function ConnectDatabase() {
     [p, setP] = useState<Preview>(),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false)
+  async function guestSession() {
+    const refresh = localStorage.getItem('relay.guest')
+    const response = await fetch(auth + '/auth/v1/' + (refresh ? 'token?grant_type=refresh_token' : 'signup'), {
+      method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' },
+      body: JSON.stringify(refresh ? { refresh_token: refresh } : { data: {} }),
+      redirect: 'error',
+    })
+    if (!response.ok) {
+      if (refresh && response.status === 400) localStorage.removeItem('relay.guest')
+      throw Error('Guest session unavailable. Please retry in a moment.')
+    }
+    const session = await response.json()
+    localStorage.setItem('relay.guest', session.refresh_token)
+    setLoading(true)
+    setToken(session.access_token)
+  }
   const demo = mode === 'demo'
   const path = demo ? 'demo' : 'connections'
   useEffect(() => {
@@ -297,21 +313,24 @@ export default function ConnectDatabase() {
       {!mode ? (
         <section className="welcome">
           <small>RELAY / LIVE INVESTIGATIONS</small>
-          <h1>Is your data arriving on time?</h1>
+          <h1>Investigate a shipment delay</h1>
           <p>
-             {hosted ? 'Watch synthetic shipments arrive in Supabase. Stall publishing, investigate the delay, then resume to verify recovery. Your demo runs independently of other visitors.' : 'Follow a shipment pipeline or monitor the freshness of your own database.'}
+             {hosted ? 'Inject a fault in Live flow or explore all nine failure classes in Snapshot lab. Follow the investigation map, inspect evidence and review the diagnosis.' : 'Follow a shipment pipeline or monitor the freshness of your own database.'}
           </p>
+          {hosted && <button className="go" onClick={() => location.assign('/?simulator')}>
+            <Activity /> Open investigation simulator
+          </button>}
           <button
-            className="go"
+            className={hosted ? '' : 'go'}
             onClick={() => {
               location.search = '?demo'
             }}
           >
-            <Activity /> Try live demo
+            <Activity /> {hosted ? 'Live Supabase shipment sandbox' : 'Try live demo'}
           </button>
-          {!hosted && <button onClick={() => location.assign('/?connect')}>
+          <button onClick={() => location.assign('/?connect')}>
             <Database /> Connect my database <ArrowRight />
-          </button>}
+          </button>
           {['localhost', '127.0.0.1'].includes(location.hostname) && (
             <a href="?simulator">Open nine-class simulator</a>
           )}
@@ -337,6 +356,12 @@ export default function ConnectDatabase() {
                 <form onSubmit={submit}>
                   {!token ? (
                     <>
+                      {hosted && !email && <>
+                        <button type="button" className="go" disabled={busy} onClick={() => void run(guestSession)}>
+                          Continue as guest
+                        </button>
+                        <p>Guest access stays in this browser. Use a test database and disconnect before clearing browser data. Email codes are for authorized accounts.</p>
+                      </>}
                       {email ? (
                         <label>
                           Code sent to {email}
@@ -454,8 +479,7 @@ export default function ConnectDatabase() {
                             {local
                               ? 'browser profile on this computer'
                               : 'account'}
-                            . Checks run every 30 seconds with the browser
-                            closed. Only the latest timestamp is sampled.
+                            . {hosted ? 'Checks run every 30 seconds while the free server is awake. Monitoring can pause after 15 minutes without traffic.' : 'Checks run every 30 seconds with the browser closed.'} Only the latest timestamp is sampled.
                           </p>
                           <button disabled={busy} className="go">
                             {busy ? 'Starting…' : 'Start live investigation'}
