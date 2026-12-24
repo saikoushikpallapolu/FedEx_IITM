@@ -74,3 +74,39 @@ it('highlights late output without claiming a confirmed cause and suppresses liv
   rerender(<DemoMap m={incident} down investigate={false} />)
   expect(screen.getByRole('button', { name: /Tracking ·/ })).toHaveClass('idle')
 })
+it('uses approved table and column names without simulated dependencies', () => {
+  const connected: Monitor = {
+    ...m,
+    target: { node: 42, id: 'ts', label: 'public.orders.updated_at' },
+    graph: {
+      nodes: [
+        {
+          id: 42,
+          name: 'orders',
+          kind: 'r',
+          schema: 'public',
+          columns: [
+            {
+              id: 'ts',
+              name: 'updated_at',
+              type: 'timestamptz',
+              primary: false,
+              indexed: true,
+            },
+          ],
+        },
+      ],
+      edges: [],
+    },
+  }
+  const { rerender } = render(
+    <DemoMap m={connected} connected down={false} investigate={false} />,
+  )
+  expect(
+    screen.getByRole('button', { name: /orders · 1 column/ }),
+  ).toBeVisible()
+  expect(screen.getByRole('button', { name: /updated_at · 30.0s/ })).toBeVisible()
+  expect(screen.queryByText('Hub scans')).toBeNull()
+  rerender(<DemoMap m={connected} connected down={false} investigate />)
+  expect(screen.queryByText('Scan age')).toBeNull()
+})

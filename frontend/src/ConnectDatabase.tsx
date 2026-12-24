@@ -58,7 +58,24 @@ export type Monitor = {
 const api = import.meta.env.VITE_RELAY_API
 const auth = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
-const date = (d?: string | null) => (d ? new Date(d).toLocaleString() : '—')
+
+const local =
+  location.origin === 'http://127.0.0.1:5175' &&
+  api === 'http://127.0.0.1:8095' &&
+  !auth &&
+  !key
+const labUri = 'postgresql://relay_observer@127.0.0.1:55439/postgres'
+
+function localSession() {
+  const id = 'relay.local.workspace'
+  const previous = localStorage.getItem(id)
+  if (previous && /^[a-f0-9]{64}$/.test(previous)) return previous
+  const value = Array.from(crypto.getRandomValues(new Uint8Array(32)), (n) =>
+    n.toString(16).padStart(2, '0'),
+  ).join('')
+  localStorage.setItem(id, value)
+  return value
+}
 
 async function request(
   path: string,
@@ -66,7 +83,8 @@ async function request(
   body?: object,
   method = body ? 'POST' : 'GET',
 ) {
-  const r = await fetch(api + '/api/' + path, {
+  const service = local && path !== 'demo' ? 'http://127.0.0.1:8096' : api
+  const r = await fetch(service + '/api/' + path, {
     method,
     headers: {
       ...(token ? { Authorization: 'Bearer ' + token } : {}),
@@ -80,12 +98,10 @@ async function request(
   return r.json()
 }
 
-function Topology({ graph, m }: { graph: Graph; m?: Monitor }) {
+function Topology({ graph }: { graph: Graph }) {
   const [focus, setFocus] = useState<number>()
-  const selected =
-    graph.nodes.find((n) => n.id === (focus ?? m?.target.node)) ??
-    graph.nodes[0]
-  const last = m?.samples.at(-1)
+  const selected = graph.nodes.find((n) => n.id === focus) ?? graph.nodes[0]
+
   const name = (id: number) => graph.nodes.find((n) => n.id === id)?.name
   return (
     <section>
@@ -101,11 +117,6 @@ function Topology({ graph, m }: { graph: Graph; m?: Monitor }) {
             key={n.id}
             onClick={() => setFocus(n.id)}
             aria-pressed={selected === n}
-            className={
-              m?.target.node === n.id && m.reports.some((r) => !r.recovered)
-                ? 'incident'
-                : ''
-            }
           >
             <Database size={18} /> {n.schema}.{n.name}
             <small>
@@ -113,13 +124,6 @@ function Topology({ graph, m }: { graph: Graph; m?: Monitor }) {
                 ? 'View · metadata only'
                 : n.columns.length + ' visible columns'}
             </small>
-            {m?.target.node === n.id && (
-              <strong>
-                {m.paused ? 'Paused' : m.overdue ? 'Worker overdue' : m.status}{' '}
-                · last lag{' '}
-                {last?.age == null ? '—' : Math.round(last.age) + 's'}
-              </strong>
-            )}
           </button>
         ))}
       </div>
@@ -154,25 +158,17 @@ function Topology({ graph, m }: { graph: Graph; m?: Monitor }) {
   )
 }
 
-function Steps({ checks }: { checks: Check[] }) {
-  return (
-    <div className="nodes">
-      {checks.map(([title, purpose, result], i) => (
-        <article key={title}>
-          <strong>
-            {i + 1} · {title}
-          </strong>
-          <small>{purpose}</small>
-          {result}
-        </article>
-      ))}
-    </div>
-  )
-}
-
 export default function ConnectDatabase() {
-  const [mode, setMode] = useState(location.search === '?demo' ? 'demo' : ''),
-    [token, setToken] = useState(''),
+  const mode =
+    location.search === '?demo'
+      ? 'demo'
+      : location.search === '?connect'
+        ? 'connect'
+        : ''
+  const [token, setToken] = useState(() =>
+      local && mode === 'connect' ? localSession() : '',
+    ),
+    [loading, setLoading] = useState(mode === 'connect' && local),
     [email, setEmail] = useState('')
   const [m, setM] = useState<Monitor>(),
     [p, setP] = useState<Preview>(),
@@ -181,14 +177,21 @@ export default function ConnectDatabase() {
   const demo = mode === 'demo'
   const path = demo ? 'demo' : 'connections'
   useEffect(() => {
-    if (!demo && !token) return
+    if ((!demo && !token) || busy || p) return
     let active = true
     const update = async () => {
       try {
         const rows = await request(path, token)
         if (active) {
+          setLoading(false)
           setM(rows[0])
-          setError(demo && !rows.length ? 'Live demo is not configured.' : '')
+          setError((old) =>
+            demo && !rows.length
+              ? 'Live demo is not configured.'
+              : old.startsWith('Updates interrupted')
+                ? ''
+                : old,
+          )
         }
       } catch {
         if (active)
@@ -203,7 +206,7 @@ export default function ConnectDatabase() {
       active = false
       clearInterval(timer)
     }
-  }, [path, token, demo])
+  }, [path, token, demo, busy, p])
   async function run(job: () => Promise<void>) {
     setBusy(true)
     setError('')
@@ -222,7 +225,7 @@ export default function ConnectDatabase() {
       string,
       string
     >
-    form.reset()
+    if (!p) form.reset()
     void run(async () => {
       if (!token) {
         const r = await fetch(auth + '/auth/v1/' + (email ? 'verify' : 'otp'), {
@@ -236,8 +239,10 @@ export default function ConnectDatabase() {
           redirect: 'error',
         })
         if (!r.ok) throw Error('Check your email or code and try again.')
-        if (email) setToken((await r.json()).access_token)
-        else setEmail(fields.email)
+        if (email) {
+          setLoading(true)
+          setToken((await r.json()).access_token)
+        } else setEmail(fields.email)
       } else if (!p) setP(await request('connections/preview', token, fields))
       else {
         setM(
@@ -266,10 +271,15 @@ export default function ConnectDatabase() {
       )
     })
   }
-  if (demo && m)
+  if (m)
     return (
-      <Suspense fallback={<main role="status">Loading shipment dashboard…</main>}>
-        <DemoDashboard m={m} error={error} />
+      <Suspense fallback={<main role="status">Loading dashboard…</main>}>
+        <DemoDashboard
+          m={m}
+          error={error}
+          manage={demo ? undefined : act}
+          busy={busy}
+        />
       </Suspense>
     )
   return (
@@ -279,7 +289,7 @@ export default function ConnectDatabase() {
         <span>Database monitoring</span>
         {mode && (
           <button disabled={busy} onClick={() => location.assign('/')}>
-            {token ? 'Leave session' : 'Back'}
+            {token && !local ? 'Leave session' : 'Back'}
           </button>
         )}
       </div>
@@ -299,7 +309,7 @@ export default function ConnectDatabase() {
           >
             <Activity /> Try live demo
           </button>
-          <button onClick={() => setMode('connect')}>
+          <button onClick={() => location.assign('/?connect')}>
             <Database /> Connect my database <ArrowRight />
           </button>
           {['localhost', '127.0.0.1'].includes(location.hostname) && (
@@ -309,11 +319,16 @@ export default function ConnectDatabase() {
       ) : (
         <>
           {error && <p role="alert">{error}</p>}
+          {loading && !error && (
+            <p role="status">Checking saved connections…</p>
+          )}
           {demo && !m && !error && <p>Reading the latest shipment sample…</p>}
-          {!demo && !m && (
+          {!demo && !loading && (
             <section>
-              <h2>{token ? 'Connect Supabase' : 'Sign in with Supabase'}</h2>
-              {!auth || !key ? (
+              <h2>
+                {token ? 'Connect your database' : 'Sign in with Supabase'}
+              </h2>
+              {!local && (!auth || !key) ? (
                 <p>
                   Personal connections are disabled until Supabase Auth is
                   configured.
@@ -344,14 +359,21 @@ export default function ConnectDatabase() {
                   ) : !p ? (
                     <>
                       <p>
-                        Open Connect → Session pooler in Supabase. Use
-                        relay_observer.PROJECT_REF on port 5432 or
-                        relay_observer for direct connections. Use a dedicated
-                        read-only login. Never paste an owner password or API
-                        key.
+                        In Supabase, open Connect → Session pooler. Paste a
+                        PostgreSQL URL using relay_observer.PROJECT_REF on port
+                        5432 or relay_observer for direct connections. Use a
+                        dedicated read-only login. Never paste an owner password
+                        or API key.
                       </p>
+                      {local && (
+                        <p>
+                          Local preview · Your browser profile owns this
+                          monitor. Use a test database and restricted
+                          credentials.
+                        </p>
+                      )}
                       <label>
-                        PostgreSQL URI
+                        PostgreSQL connection URL
                         <input
                           type="password"
                           name="uri"
@@ -361,7 +383,7 @@ export default function ConnectDatabase() {
                         />
                       </label>
                       <label>
-                        Observer password, if omitted from URI
+                        Observer password, if omitted from URL
                         <input
                           type="password"
                           name="password"
@@ -369,8 +391,25 @@ export default function ConnectDatabase() {
                         />
                       </label>
                       <button disabled={busy} className="go">
-                        <ShieldCheck /> Test &amp; preview
+                        <ShieldCheck />{' '}
+                        {busy ? 'Checking connection…' : 'Connect & preview'}
                       </button>
+                      {local && (
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            const form = event.currentTarget.form!
+                            form.reset()
+                            ;(
+                              form.elements.namedItem('uri') as HTMLInputElement
+                            ).value = labUri
+                            form.requestSubmit()
+                          }}
+                          disabled={busy}
+                        >
+                          Try the local sample database
+                        </button>
+                      )}
                     </>
                   ) : (
                     <>
@@ -396,7 +435,13 @@ export default function ConnectDatabase() {
                               name="seconds"
                               min="10"
                               max="604800"
-                              defaultValue="300"
+                              defaultValue={
+                                local &&
+                                p.targets[0]?.label ===
+                                  'relay_lab.tracking_updates.published_at'
+                                  ? 20
+                                  : 300
+                              }
                             />
                           </label>
                           <label>
@@ -405,12 +450,15 @@ export default function ConnectDatabase() {
                             after 15 minutes.
                           </label>
                           <p>
-                            One encrypted credential per account. Checks run
-                            every 30 seconds with the browser closed. Only the
-                            latest timestamp is sampled.
+                            One encrypted credential per{' '}
+                            {local
+                              ? 'browser profile on this computer'
+                              : 'account'}
+                            . Checks run every 30 seconds with the browser
+                            closed. Only the latest timestamp is sampled.
                           </p>
                           <button disabled={busy} className="go">
-                            Start monitoring
+                            {busy ? 'Starting…' : 'Start live investigation'}
                           </button>
                         </>
                       ) : (
@@ -441,119 +489,6 @@ export default function ConnectDatabase() {
                 </form>
               )}
             </section>
-          )}
-          {m && (
-            <>
-              <section>
-                <small>
-                  {demo
-                    ? 'LIVE DEMO · SYNTHETIC SHIPMENTS'
-                    : 'SUPABASE · READ ONLY'}{' '}
-                  · {m.seconds}s target
-                </small>
-                <h1>
-                  {m.paused
-                    ? 'Paused · ' + m.status
-                    : m.overdue
-                      ? 'Monitoring overdue'
-                      : m.status}
-                </h1>
-                <p>
-                  {m.target.label} · Last attempt {date(m.attempt)}
-                </p>
-                {m.status === 'No visible data' && (
-                  <p>
-                    Check row-level security, empty tables or null timestamps.
-                  </p>
-                )}
-                {!demo && (
-                  <>
-                    <p>
-                      {m.expires
-                        ? 'Expires ' + date(m.expires)
-                        : 'Continuous monitoring'}
-                    </p>
-                    <button
-                      disabled={busy}
-                      onClick={() => act(m.paused ? 'resume' : 'pause')}
-                    >
-                      {m.paused ? 'Resume' : 'Pause'}
-                    </button>
-                    <button
-                      disabled={busy}
-                      onClick={() => {
-                        if (
-                          confirm(
-                            'Delete this monitor, credential and all its reports? Revoke the database login separately.',
-                          )
-                        )
-                          act('forget')
-                      }}
-                    >
-                      Disconnect &amp; forget
-                    </button>
-                  </>
-                )}
-              </section>
-              <Topology graph={m.graph} m={m} />
-              <section>
-                <h2>Recent reads</h2>
-                {m.samples
-                  .slice(-5)
-                  .reverse()
-                  .map((s) => (
-                    <p key={s.at}>
-                      {date(s.at)} · latest output {date(s.latest)} ·{' '}
-                      {s.age == null
-                        ? 'No timestamp'
-                        : s.age.toFixed(1) + 's old'}
-                    </p>
-                  ))}
-                <h2>Latest checks</h2>
-                <Steps checks={m.checks ?? []} />
-              </section>
-              <section>
-                <h2>Investigations · {m.reports.length}</h2>
-                {!m.reports.length && (
-                  <p>Waiting for two consecutive late readings.</p>
-                )}
-                {m.reports.map((r) => (
-                  <details key={r.id} open={!r.recovered}>
-                    <summary>
-                      {date(r.opened)} ·{' '}
-                      {r.recovered ? 'Recovered ' + date(r.recovered) : 'Open'}{' '}
-                      · {r.review}
-                    </summary>
-                    <Steps checks={r.checks} />
-                    <h3>Root cause · {r.cause}</h3>
-                    <p>{r.action}</p>
-                    {!demo &&
-                      ['Approved', 'Rejected'].map((decision) => (
-                        <button
-                          key={decision}
-                          disabled={busy}
-                          onClick={() =>
-                            act('review', { decision, report: r.id })
-                          }
-                        >
-                          {decision === 'Approved'
-                            ? 'Approve recommendation'
-                            : 'Reject'}
-                        </button>
-                      ))}
-                    <a
-                      download={'relay-' + r.id + '.json'}
-                      href={
-                        'data:application/json;charset=utf-8,' +
-                        encodeURIComponent(JSON.stringify(r, null, 2))
-                      }
-                    >
-                      Export report
-                    </a>
-                  </details>
-                ))}
-              </section>
-            </>
           )}
         </>
       )}

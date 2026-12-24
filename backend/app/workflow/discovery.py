@@ -11,15 +11,20 @@ import certifi
 import psycopg
 from psycopg import sql
 
+LAB_URI = "postgresql://relay_observer@127.0.0.1:55439/postgres"
+
 
 def endpoint(uri, password=""):
+    if uri == LAB_URI and os.getenv("RELAY_LOCAL_OBSERVER") and not password:
+        return {"local_rehearsal": True}
+    uri = re.sub(r"\?sslmode=(?:require|verify-full)\Z", "", uri)
     if len(uri) > 2048 or re.search(r"[\s\\?#]|%(?![\da-fA-F]{2})", uri):
         raise ValueError
     u = urlsplit(uri)
     if (
         u.scheme not in ("postgres", "postgresql")
         or u.path != "/postgres"
-        or u.port != 5432
+        or u.port not in (None, 5432)
         or u.netloc.count("@") != 1
     ):
         raise ValueError
@@ -163,6 +168,16 @@ def inspect(db, selected=None):
 
 
 def read(params, selected=None):
+    if params == {"local_rehearsal": True}:
+        with psycopg.connect(
+            host="127.0.0.1",
+            port=55439,
+            user="relay_observer",
+            dbname="postgres",
+            password=os.environ["RELAY_LOCAL_OBSERVER"],
+            connect_timeout=3,
+        ) as db:
+            return inspect(db, selected)
     with connect(params) as db:
         if not db.pgconn.ssl_in_use:
             raise PermissionError

@@ -23,10 +23,12 @@ type Point = [string, string, string, LucideIcon, number, number, string]
 export default function DemoMap({
   m,
   investigate,
+  connected = false,
   down,
 }: {
   m: Monitor
   investigate: boolean
+  connected?: boolean
   down: boolean
 }) {
   const pane = useRef<HTMLDivElement>(null)
@@ -212,6 +214,66 @@ export default function DemoMap({
     ],
     flow[8],
   ]
+  if (connected) {
+    const table = m.graph.nodes.find((n) => n.id === m.target.node)
+    const column = table?.columns.find((c) => c.id === m.target.id)
+    const short = (str: string) =>
+      str.length > 13 ? str.slice(0, 12) + '…' : str
+    const relations = m.graph.edges.filter(
+      ([a, b]) => a === m.target.node || b === m.target.node,
+    )
+    flow[2][2] = 'Visible tables and views in the approved database scope.'
+    flow[3] = [
+      short(table?.name ?? 'Table'),
+      (table?.columns.length ?? 0) +
+        (table?.columns.length === 1 ? ' column' : ' columns'),
+      table
+        ? table.schema +
+          '.' +
+          table.name +
+          ' · ' +
+          table.columns.map((c) => c.name).join(', ')
+        : m.target.label,
+      Database,
+      335,
+      182,
+      'idle',
+    ]
+    flow[4] = [
+      short(column?.name ?? 'Timestamp'),
+      age(last?.age) + ' lag',
+      m.target.label + ' · Latest visible timestamp ' + clock(last?.latest),
+      Clock,
+      560,
+      182,
+      tone,
+    ]
+    flow[6] = [
+      'Relationships',
+      relations.length + ' declared',
+      relations
+        .map(
+          ([a, b]) =>
+            m.graph.nodes.find((n) => n.id === a)?.name +
+            ' references ' +
+            m.graph.nodes.find((n) => n.id === b)?.name,
+        )
+        .join(' · ') || 'No visible foreign keys for this table.',
+      GitBranch,
+      335,
+      301,
+      'idle',
+    ]
+    detection[3] = [
+      'Latest read',
+      clock(last?.at),
+      m.target.label + ' · Most recent successful sample.',
+      Clock,
+      335,
+      301,
+      'idle',
+    ]
+  }
   const nodes = investigate ? detection : flow
   const edges = investigate
     ? [
@@ -245,7 +307,11 @@ export default function DemoMap({
       <div className="line">
         <strong>
           <Radio />
-          {investigate ? 'Freshness investigation' : 'Shipment data flow'}
+          {investigate
+            ? 'Freshness investigation'
+            : connected
+              ? 'Database flow'
+              : 'Shipment data flow'}
         </strong>
         <button onClick={() => expand(!big)}>
           {big ? <Minimize2 /> : <Maximize2 />}
@@ -350,7 +416,9 @@ export default function DemoMap({
         to inspect it ·{' '}
         {investigate
           ? 'Checks use one database source'
-          : 'Demo workflow and declared dependencies'}{' '}
+          : connected
+            ? 'Approved scope and declared dependencies'
+            : 'Demo workflow and declared dependencies'}{' '}
         · Times shown locally
       </div>
     </section>

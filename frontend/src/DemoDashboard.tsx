@@ -37,8 +37,9 @@ const tabs = [
 ] as const
 type Report = Monitor['reports'][number]
 
-function Trend({ m }: { m: Monitor }) {
+function Trend({ m, connected }: { m: Monitor; connected: boolean }) {
   const last = m.samples.at(-1)
+  const metric = connected ? 'Data lag' : 'Tracking lag'
   return (
     <section className="card trend">
       <div className="line">
@@ -55,13 +56,13 @@ function Trend({ m }: { m: Monitor }) {
           </div>
         )}
         <div>
-          <small>Tracking lag</small>
+          <small>{metric}</small>
           <b className={(last?.age ?? 0) > m.seconds ? 'delayed' : ''}>
             {age(last?.age)}
           </b>
         </div>
         <div>
-          <small>Last published</small>
+          <small>{connected ? 'Last timestamp' : 'Last published'}</small>
           <b>{clock(last?.latest)}</b>
         </div>
       </div>
@@ -101,7 +102,7 @@ function Trend({ m }: { m: Monitor }) {
           />
           <Line
             dataKey="age"
-            name="Tracking lag"
+            name={metric}
             stroke="#7437c2"
             strokeWidth={2.5}
             dot={{ r: 2 }}
@@ -111,14 +112,25 @@ function Trend({ m }: { m: Monitor }) {
       </ResponsiveContainer>
       <div className="demoKey">
         {last?.scanAge != null && <span>Incoming scans</span>}
-        <span>Tracking lag</span>
+        <span>{metric}</span>
         <span>Target</span>
       </div>
     </section>
   )
 }
 
-function Controls({ m, down }: { m: Monitor; down: boolean }) {
+type Manage = (action: string, body?: Record<string, string>) => void
+function Controls({
+  m,
+  down,
+  manage,
+  busy,
+}: {
+  m: Monitor
+  down: boolean
+  manage?: Manage
+  busy?: boolean
+}) {
   const [pending, setPending] = useState(false)
   const [warning, warn] = useState('')
   useEffect(() => {
@@ -151,57 +163,129 @@ function Controls({ m, down }: { m: Monitor; down: boolean }) {
   const local = m.controls && location.origin === 'http://127.0.0.1:5175'
   return (
     <aside>
-      <section className="card controls">
-        <h3>
-          <TriangleAlert />
-          {local ? 'Fault controls' : 'Demo scenario'}
-        </h3>
-        <p>
-          Pause tracking updates while hub scans continue arriving. Relay checks
-          the database independently every five seconds.
-        </p>
-        {local && (
-          <>
-            <div className="line">
-              <b>Publisher</b>
-              <span className={'phase ' + (m.stalled ? 'alert' : '')}>
-                <i />
-                {m.stalled == null
-                  ? 'Unknown'
+      {manage ? (
+        <section className="card controls" style={{ overflowWrap: 'anywhere' }}>
+          <h3>
+            <Radio /> Read-only monitor
+          </h3>
+          <p>
+            <b>{m.target.label}</b>
+          </p>
+          <small>Checks every 30s · {m.seconds}s target</small>
+          <small>
+            {m.expires
+              ? 'Expires ' + new Date(m.expires).toLocaleString()
+              : 'Until disconnected'}
+          </small>
+          <p>
+            {m.status === 'No visible data'
+              ? 'Check row visibility, null timestamps and table permissions.'
+              : m.status === 'Target changed or inaccessible'
+                ? 'Check schema and grants, then reconnect to approve a new baseline.'
+                : m.status === 'Connection issue'
+                  ? 'Check credentials, network and TLS. Showing the last successful sample.'
+                  : 'Last attempt ' + clock(m.attempt)}
+          </p>
+          <button
+            className="primary"
+            disabled={busy}
+            onClick={() => manage(m.paused ? 'resume' : 'pause')}
+          >
+            {m.paused ? <Play /> : <Pause />}
+            {m.paused ? 'Resume monitoring' : 'Pause monitoring'}
+          </button>
+          <button
+            className="outline"
+            disabled={busy}
+            onClick={() => {
+              if (
+                confirm(
+                  'Remove this monitor, saved credentials and all its reports?',
+                )
+              )
+                manage('forget')
+            }}
+          >
+            Disconnect &amp; forget
+          </button>
+          <details>
+            <summary>Visible schema · {m.graph.nodes.length} objects</summary>
+            {m.graph.nodes.map((n) => (
+              <p key={n.id}>
+                <b>
+                  {n.schema}.{n.name}
+                </b>
+                <br />
+                {n.columns.map((c) => c.name).join(', ')}
+              </p>
+            ))}
+            {m.graph.edges.map(([a, b], i) => (
+              <p key={i}>
+                {m.graph.nodes.find((n) => n.id === a)?.name} references{' '}
+                {m.graph.nodes.find((n) => n.id === b)?.name}
+              </p>
+            ))}
+          </details>
+        </section>
+      ) : (
+        <section className="card controls">
+          <h3>
+            <TriangleAlert />
+            {local ? 'Fault controls' : 'Demo scenario'}
+          </h3>
+          <p>
+            Pause tracking updates while hub scans continue arriving. Relay
+            checks the database independently every five seconds.
+          </p>
+          {local && (
+            <>
+              <div className="line">
+                <b>Publisher</b>
+                <span className={'phase ' + (m.stalled ? 'alert' : '')}>
+                  <i />
+                  {m.stalled == null
+                    ? 'Unknown'
+                    : m.stalled
+                      ? 'Stalled'
+                      : 'Running'}
+                </span>
+              </div>
+              <button
+                className="primary"
+                disabled={pending || m.stalled == null || down}
+                onClick={toggle}
+              >
+                {m.stalled ? <Play /> : <Pause />}
+                {pending
+                  ? 'Waiting for publisher…'
                   : m.stalled
-                    ? 'Stalled'
-                    : 'Running'}
-              </span>
-            </div>
-            <button
-              className="primary"
-              disabled={pending || m.stalled == null || down}
-              onClick={toggle}
-            >
-              {m.stalled ? <Play /> : <Pause />}
-              {pending
-                ? 'Waiting for publisher…'
-                : m.stalled
-                  ? 'Resume publishing'
-                  : 'Stall publishing'}
-            </button>
-            {warning && <p role="alert">{warning}</p>}
-            <small>
-              Local sandbox only · Allow one polling cycle for changes.
-            </small>
-          </>
-        )}
-      </section>
+                    ? 'Resume publishing'
+                    : 'Stall publishing'}
+              </button>
+              {warning && <p role="alert">{warning}</p>}
+              <small>
+                Local sandbox only · Allow one polling cycle for changes.
+              </small>
+            </>
+          )}
+        </section>
+      )}
       <section className="card progressPanel">
         <h3>
           <Activity /> Detection stages
         </h3>
         {[
-          ['Observe', 'Read the latest publication time', !!m.samples.length],
+          [
+            'Observe',
+            manage
+              ? 'Read the selected timestamp'
+              : 'Read the latest publication time',
+            !!m.samples.length,
+          ],
           [
             'Detect',
             'Two readings above ' + m.seconds + ' seconds',
-            late || !!active,
+            manage ? !!active : late || !!active,
           ],
           ['Investigate', 'Compare schema and freshness', !!active],
           [
@@ -227,11 +311,23 @@ function Controls({ m, down }: { m: Monitor; down: boolean }) {
   )
 }
 
-function Findings({ report }: { report: Report }) {
+function Findings({
+  report,
+  manage,
+  busy,
+}: {
+  report: Report
+  manage?: Manage
+  busy?: boolean
+}) {
   return (
     <section className="card diagnosis">
       <div className="line">
-        <h3>Stale tracking output</h3>
+        <h3>
+          {manage
+            ? 'Stale output · ' + report.target.label
+            : 'Stale tracking output'}
+        </h3>
         <a
           className="outline"
           download={'relay-' + report.id + '.json'}
@@ -251,6 +347,21 @@ function Findings({ report }: { report: Report }) {
       </p>
       <b>Root cause · {report.cause}</b>
       <p>{report.action}</p>
+      {manage && (
+        <div className="line">
+          <b>Review · {report.review}</b>
+          {['Approved', 'Rejected'].map((decision) => (
+            <button
+              key={decision}
+              className="outline"
+              disabled={busy}
+              onClick={() => manage('review', { report: report.id, decision })}
+            >
+              {decision === 'Approved' ? 'Approve recommendation' : 'Reject'}
+            </button>
+          ))}
+        </div>
+      )}
       {report.checks.map(([name, why, result]) => (
         <div className="demoRow" key={name}>
           <strong>{name}</strong>
@@ -261,7 +372,9 @@ function Findings({ report }: { report: Report }) {
       {[...report.evidence, ...(report.verification ?? [])].map((e) => (
         <div className="demoRow" key={e.at}>
           <b>{clock(e.at)}</b>
-          <span>Published {clock(e.latest)}</span>
+          <span>
+            {manage ? 'Timestamp' : 'Published'} {clock(e.latest)}
+          </span>
           <b>{age(e.age)} lag</b>
         </div>
       ))}
@@ -272,20 +385,32 @@ function Findings({ report }: { report: Report }) {
 export default function DemoDashboard({
   m,
   error,
+  manage,
+  busy,
 }: {
   m: Monitor
   error: string
+  manage?: Manage
+  busy?: boolean
 }) {
   const [tab, setTab] = useState(0)
   const [selected, select] = useState('')
   const report = m.reports.find((r) => r.id === selected) ?? m.reports[0]
-  const down = !!error || m.overdue || m.paused || !m.checks?.length
+  const down =
+    error.startsWith('Updates interrupted') ||
+    m.status === 'Connection issue' ||
+    m.status === 'Target changed or inaccessible' ||
+    m.overdue ||
+    m.paused ||
+    !m.checks?.length
   const current = m.reports.find((r) => !r.recovered)
-  const status = error
-    ? 'Disconnected'
-    : m.overdue
-      ? 'Worker overdue'
-      : m.status
+  const status = m.paused
+    ? 'Paused · ' + m.status
+    : error.startsWith('Updates interrupted')
+      ? 'Disconnected'
+      : m.overdue
+        ? 'Worker overdue'
+        : m.status
   const view = (n: number) => {
     setTab(n)
     select('')
@@ -311,11 +436,19 @@ export default function DemoDashboard({
               </button>
             ))}
           </nav>
+          {!manage && (
+            <button
+              className="outline"
+              onClick={() => location.assign('/?connect')}
+            >
+              Connect database
+            </button>
+          )}
           <button
             className="outline leave"
             onClick={() => location.assign('/')}
           >
-            <LogOut /> Exit demo
+            <LogOut /> {manage ? 'Home' : 'Exit demo'}
           </button>
         </div>
       </header>
@@ -324,15 +457,15 @@ export default function DemoDashboard({
           <div>
             <span className="kicker">
               <Radio />
-              Live demo · PostgreSQL
+              {manage ? 'Connected · PostgreSQL' : 'Live demo · PostgreSQL'}
             </span>
             <h1>
               {
                 [
-                  'Shipment control room',
+                  manage ? 'Database control room' : 'Shipment control room',
                   'Freshness investigation',
                   'Investigation history',
-                  'Shipment playbook',
+                  manage ? 'Freshness playbook' : 'Shipment playbook',
                 ][tab]
               }
             </h1>
@@ -359,8 +492,8 @@ export default function DemoDashboard({
         )}
         {tab === 0 && current && (
           <button className="demoIncident" onClick={() => view(1)}>
-            <TriangleAlert /> Tracking incident · opened {clock(current.opened)}{' '}
-            <strong>View investigation</strong>
+            <TriangleAlert /> {manage ? 'Freshness' : 'Tracking'} incident ·
+            opened {clock(current.opened)} <strong>View investigation</strong>
             <ArrowRight />
           </button>
         )}
@@ -378,9 +511,15 @@ export default function DemoDashboard({
             </div>
             <div className="livegrid">
               <div className="demoBody">
-                <DemoMap m={m} key={tab} investigate={tab === 1} down={down} />
+                <DemoMap
+                  connected={!!manage}
+                  m={m}
+                  key={tab}
+                  investigate={tab === 1}
+                  down={down}
+                />
                 {tab === 0 ? (
-                  <Trend m={m} />
+                  <Trend m={m} connected={!!manage} />
                 ) : (
                   <section className="card">
                     <h3>Latest checks · {clock(m.attempt)}</h3>
@@ -394,7 +533,13 @@ export default function DemoDashboard({
                   </section>
                 )}
               </div>
-              <Controls key={String(m.stalled)} m={m} down={down} />
+              <Controls
+                manage={manage}
+                busy={busy}
+                key={String(m.stalled)}
+                m={m}
+                down={down}
+              />
             </div>
           </>
         )}
@@ -413,7 +558,10 @@ export default function DemoDashboard({
               .map((s) => (
                 <div key={s.at} className="demoRow">
                   <b>{clock(s.at)}</b>
-                  <span>Tracking published at {clock(s.latest)}</span>
+                  <span>
+                    {manage ? 'Latest timestamp' : 'Tracking published at'}{' '}
+                    {clock(s.latest)}
+                  </span>
                   <b className={(s.age ?? 0) > m.seconds ? 'delayed' : ''}>
                     {age(s.age)} lag
                   </b>
@@ -431,11 +579,17 @@ export default function DemoDashboard({
                 onClick={() => select(r.id)}
               >
                 <History /> {new Date(r.opened).toLocaleString()} · Stale
-                tracking output <b>{r.recovered ? 'Recovered' : 'Open'}</b>
+                {manage ? r.target.label : 'tracking output'}{' '}
+                <b>{r.recovered ? 'Recovered' : 'Open'}</b>
                 <ArrowRight />
               </button>
             ))}
-            {!report && <p>No recorded incidents in this demo session.</p>}
+            {!report && (
+              <p>
+                No recorded incidents{' '}
+                {manage ? 'for this monitor' : 'in this demo session'}.
+              </p>
+            )}
           </section>
         )}
         {(tab === 1 || tab === 2) && report && (
@@ -443,7 +597,7 @@ export default function DemoDashboard({
             <span className="kicker">
               {tab === 1 ? 'Latest incident' : 'Selected incident'}
             </span>
-            <Findings report={report} />
+            <Findings report={report} manage={manage} busy={busy} />
           </div>
         )}
         {tab === 1 && !report && (
@@ -452,7 +606,32 @@ export default function DemoDashboard({
             here when an incident opens.
           </section>
         )}
-        {tab === 3 && (
+        {tab === 3 && manage && (
+          <section className="card guide">
+            <h2>Freshness of {m.target.label}</h2>
+            <h3>1 · Check the schedule</h3>
+            <p>
+              Relay samples the latest visible timestamp every 30 seconds. Two
+              consecutive samples older than {m.seconds} seconds open an
+              incident.
+            </p>
+            <h3>2 · Inspect the evidence</h3>
+            <p>
+              Compare the last successful read with the expected update
+              schedule. Verify permissions, schema changes and upstream job logs
+              before assigning a cause.
+            </p>
+            <h3>3 · Verify recovery</h3>
+            <p>
+              After the writer resumes, check for an advancing timestamp and two
+              fresh observations. Review or export the incident in Run history.
+            </p>
+            <button className="primary" onClick={() => view(0)}>
+              Open live flow <ArrowRight />
+            </button>
+          </section>
+        )}
+        {tab === 3 && !manage && (
           <section className="card guide">
             <h2>Delayed shipment tracking</h2>
             <h3>1 · Establish the baseline</h3>

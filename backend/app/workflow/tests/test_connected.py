@@ -33,6 +33,26 @@ def test_reject(uri):
         discovery.endpoint(uri, "secret")
 
 
+def test_pasted_uri_normalizes_fields_and_preserves_host_policy():
+    uri = URI.replace("@", ":p%40ss%23word@").replace(":5432", "")
+    assert discovery.endpoint(uri + "?sslmode=require") == discovery.endpoint(
+        URI, "p@ss#word"
+    )
+    with pytest.raises(ValueError):
+        discovery.endpoint(uri + "?sslmode=disable")
+
+
+def test_local_sample_is_explicit_and_exact(monkeypatch):
+    monkeypatch.delenv("RELAY_LOCAL_OBSERVER", raising=False)
+    with pytest.raises(ValueError):
+        discovery.endpoint(discovery.LAB_URI)
+    monkeypatch.setenv("RELAY_LOCAL_OBSERVER", "demo")
+    assert discovery.endpoint(discovery.LAB_URI) == {"local_rehearsal": True}
+    for change in ["localhost", "127.0.0.2"]:
+        with pytest.raises(ValueError):
+            discovery.endpoint(discovery.LAB_URI.replace("127.0.0.1", change))
+
+
 def test_dns():
     with (
         patch(
