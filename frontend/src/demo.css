@@ -1,0 +1,236 @@
+.demoPortal {
+  padding-bottom: 48px;
+}
+.demoPortal .bar {
+  gap: 30px;
+}
+.demoPortal .leave {
+  margin-left: auto;
+}
+.demoPortal .livegrid {
+  align-items: start;
+}
+.demoPortal .demoBody,
+.demoPortal aside {
+  min-width: 0;
+}
+.demoPortal .demoBody > .card,
+.demoPortal .reads {
+  margin-top: 16px;
+}
+.demoPortal h3 svg {
+  color: var(--purple);
+}
+.demoPortal .controls .primary {
+  width: 100%;
+  margin: 16px 0 10px;
+}
+.demoPortal .controls p,
+.demoPortal .diagnosis p,
+.demoPortal .guide p {
+  color: var(--muted);
+  margin: 12px 0 18px;
+  line-height: 1.65;
+}
+.demoPortal .controls small {
+  margin: 0;
+  display: block;
+}
+.demoPortal .progressPanel {
+  padding: 20px;
+}
+.demoStep {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 18px;
+}
+.demoStep svg {
+  margin-top: 2px;
+  color: #c0bbd2;
+}
+.demoStep.done svg {
+  color: #098869;
+}
+.demoPortal .demoStats,
+.demoPortal .demoKey {
+  display: flex;
+  justify-content: space-around;
+  margin: 14px 0;
+  align-items: center;
+  gap: 8px;
+}
+.demoStats b {
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+}
+.demoPortal .demoKey {
+  justify-content: center;
+  gap: 16px;
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.demoKey span:before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  background: #119c85;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.demoKey span:nth-last-child(2):before {
+  background: #7437c2;
+}
+.demoKey span:last-child:before {
+  height: 0;
+  border-top: 2px dashed #d16e38;
+}
+.demoPortal .trend .recharts-surface {
+  width: 100%;
+  height: 100%;
+}
+.demoPortal .recharts-tooltip-wrapper {
+  font-size: 12px;
+}
+.demoPortal .delayed {
+  color: #b7223a;
+}
+.demoPortal .demoRow {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.demoRow:first-of-type,
+.demoPortal .reads h3 {
+  margin-bottom: 12px;
+}
+.demoRow span {
+  color: var(--muted);
+}
+.demoRow b:last-child {
+  text-align: right;
+}
+.demoPortal .historyRow,
+.demoPortal .demoIncident {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 14px;
+}
+.demoPortal .historyRow[aria-pressed='true'] {
+  background: var(--lav);
+  color: var(--purple);
+}
+.demoPortal .historyRow b,
+.demoPortal .demoIncident strong {
+  margin-left: auto;
+}
+.demoPortal .demoIncident {
+  background: #ffe9ed;
+  color: #a11c37;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.demoPortal .diagnosis a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: var(--purple);
+  text-decoration: none;
+}
+.demoPortal .reads > .kicker,
+.demoPortal .guide h2 {
+  margin-bottom: 12px;
+}
+@media (max-width: 950px) {
+  .demoPortal .bar {
+    gap: 8px;
+  }
+  .demoPortal nav {
+    gap: 2px;
+  }
+  .demoPortal .livegrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .demoPortal aside {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .demoPortal aside .card {
+    margin: 0;
+  }
+}
+@media (max-width: 740px) {
+  .demoPortal .bar {
+    height: auto;
+    padding: 10px 0 0;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .demoPortal nav {
+    order: 3;
+    width: 100%;
+    height: 44px;
+    justify-content: space-between;
+    overflow: auto;
+  }
+  .demoPortal nav button {
+    padding: 2px;
+    font-size: 12px;
+  }
+  .demoPortal nav svg {
+    display: none;
+  }
+  .demoPortal aside {
+    display: block;
+  }
+  .demoPortal aside .card + .card {
+    margin-top: 12px;
+  }
+  .demoPortal .demoStats b {
+    font-size: 16px;
+  }
+  .demoPortal .card {
+    padding: 15px;
+  }
+  .demoPortal .demoRow {
+    font-size: 12px;
+  }
+  .demoPortal .liveheading h1 {
+    font-size: 21px;
+  }
+  .demoPortal .demoKey {
+    gap: 8px;
+    font-size: 11px;
+  }
+  .demoPortal .networkScroll {
+    padding-bottom: 8px;
+  }
+  .demoPortal .network .topology {
+    min-width: 680px;
+  }
+}
+.demoPortal .vertex svg circle {
+  fill: none;
+  stroke: currentColor;
+  animation: none;
+}
+.demoSwipe {
+  display: none;
+}
+@media (max-width: 740px) {
+  .demoSwipe {
+    display: inline;
+  }
+}

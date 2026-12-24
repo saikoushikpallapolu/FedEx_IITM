@@ -1,6 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react'
 import { Activity, Database, ArrowRight, ShieldCheck } from 'lucide-react'
 import './connect.css'
+
+const DemoDashboard = lazy(() => import('./DemoDashboard'))
 
 type Table = {
   id: number
@@ -18,7 +20,12 @@ type Table = {
 type Graph = { nodes: Table[]; edges: number[][] }
 type Target = { id: string; node: number; label: string }
 type Preview = { graph: Graph; targets: Target[]; preview: string }
-type Sample = { scanAge?: number | null; at: string; latest: string | null; age: number | null }
+type Sample = {
+  scanAge?: number | null
+  at: string
+  latest: string | null
+  age: number | null
+}
 type Check = [string, string, string]
 type Report = {
   id: string
@@ -259,13 +266,19 @@ export default function ConnectDatabase() {
       )
     })
   }
+  if (demo && m)
+    return (
+      <Suspense fallback={<main role="status">Loading shipment dashboard…</main>}>
+        <DemoDashboard m={m} error={error} />
+      </Suspense>
+    )
   return (
     <main className="connect">
       <div className="mast">
         <img width="34" src="/relay.svg" alt="" /> Relay{' '}
         <span>Database monitoring</span>
         {mode && (
-          <button disabled={busy} onClick={() => location.reload()}>
+          <button disabled={busy} onClick={() => location.assign('/')}>
             {token ? 'Leave session' : 'Back'}
           </button>
         )}
@@ -278,7 +291,12 @@ export default function ConnectDatabase() {
             Follow a shipment pipeline or monitor the freshness of your own
             database.
           </p>
-          <button className="go" onClick={() => {location.search='?demo'}}>
+          <button
+            className="go"
+            onClick={() => {
+              location.search = '?demo'
+            }}
+          >
             <Activity /> Try live demo
           </button>
           <button onClick={() => setMode('connect')}>

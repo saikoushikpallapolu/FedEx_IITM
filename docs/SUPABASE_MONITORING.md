@@ -4,6 +4,10 @@ This branch adds a separate connected application. The default build still opens
 
 ## Run a judge demo
 
+For the local rehearsal open [Live flow](http://127.0.0.1:5175/?demo). Select **Stall publishing** in Fault controls, wait for the incident banner, and open **Investigation map**. Select **Resume publishing** and check **Run history** after recovery. The chart shows timestamp ages in seconds. Select a node for details, or expand the graph and press Escape to collapse it.
+
+These controls only appear on the isolated loopback runner using the exact origin above. The hosted demo remains read-only. The local runner samples both scan and publication timestamps. When only publication timestamps are available, the chart omits the scan series. Restarting the local runner clears in-memory history.
+
 Open **Try live demo**. Select either table to inspect real, visible columns and their declared foreign key. The feed is synthetic. The timestamp reads are real. Only the output timestamp is probed for freshness.
 
 In the **isolated demo database only**, run the first statement, wait for two late readings, then run the second statement. No Relay button is needed. Leave the browser closed during part of the test to demonstrate independent monitoring.
