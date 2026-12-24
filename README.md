@@ -4,7 +4,7 @@
 
 KassaK Squad · Shaastra 2027 FedEx Hackathon
 
-[Live prototype](https://relay-shaastra.pages.dev/) · [Product demo](Relay-Product-Demo.mp4) · [Technical design](docs/Relay_Technical_Design_Document.pdf) · [Sample investigation](docs/traces/quota.json)
+[Live prototype](https://relay-shaastra.pages.dev/) · [Demo video](https://youtu.be/YMpVi4p6q1c) · [Product demo](Relay-Product-Demo.mp4) · [Technical design](docs/Relay_Technical_Design_Document.pdf) · [Sample investigation](docs/traces/quota.json)
 
 A tracking page can be stale while a shipment is still moving. Relay follows the scan pipeline upstream, tests competing explanations and links each supported finding to the observations behind it. Operators can see what was checked, where the fault originated and what evidence is still missing before they decide how to respond.
 
