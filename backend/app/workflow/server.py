@@ -5,6 +5,8 @@ import json
 import os
 import sqlite3
 from contextlib import closing
+from contextvars import ContextVar
+import time
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -62,9 +64,13 @@ async def validation(request, exc):
     )
 
 
+visitor = ContextVar("visitor", default="")
+reserve_model = None
+
+
 def connect():
     DB.parent.mkdir(parents=True, exist_ok=True)
-    c = sqlite3.connect(DB, timeout=4)
+    c = sqlite3.connect(DB.with_name(visitor.get()+".sqlite") if visitor.get() else DB, timeout=4)
     c.execute("CREATE TABLE IF NOT EXISTS history(id TEXT PRIMARY KEY, payload TEXT)")
     return c
 
@@ -153,6 +159,8 @@ async def execute(bundle, use_model, source):
 async def launch(body: Simulation):
     if body.scenario not in SCENARIOS or body.site not in HUBS:
         raise HTTPException(422, "Unknown hub or scenario")
+    if body.gemini and reserve_model:
+        await reserve_model()
     bundle = simulate(body.scenario, body.site, body.withhold, body.volume)
     return await execute(bundle, body.gemini, "Simulation")
 
@@ -220,6 +228,22 @@ def review(run_id: str, body: dict):
 
 
 line = Line()
+lines = {}
+
+
+def current_line():
+    sid = visitor.get()
+    if not sid:
+        return line
+    for name, item in list(lines.items()):
+        if time.monotonic() - item.last_seen > 1200 and (not item.loop or item.loop.done()):
+            item.db.close()
+            del lines[name]
+    if sid not in lines:
+        if len(lines) >= 60:
+            raise HTTPException(429, "All sandbox slots are busy. Try again later.")
+        lines[sid] = Line()
+    return lines[sid]
 
 
 class Control(BaseModel):
@@ -232,16 +256,20 @@ class Control(BaseModel):
 
 @app.get("/api/line")
 async def monitor():
+    line = current_line()
     line.start(save)
     return line.state()
 
 
 @app.post("/api/line/inject")
 async def inject(body: Control):
+    line = current_line()
     if body.fault not in FAULTS or body.site not in HUBS:
         raise HTTPException(422, "Unsupported control")
     key = None
     if body.gemini:
+        if reserve_model:
+            await reserve_model()
         key = env_key()
         if not key or len(key) > 256:
             raise HTTPException(
@@ -259,6 +287,7 @@ async def inject(body: Control):
 
 @app.post("/api/line/restore")
 async def restore():
+    line = current_line()
     try:
         line.restore()
     except ValueError:

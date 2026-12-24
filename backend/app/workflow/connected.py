@@ -80,7 +80,7 @@ def owner(request: Request):
         },
         timeout=5,
     )
-    if response.status_code != 200 or response.json().get("is_anonymous", True):
+    if response.status_code != 200 or (response.json().get("is_anonymous", True) and os.getenv("RELAY_GUESTS") != "1"):
         raise HTTPException(401, "Sign in again")
     return str(UUID(response.json()["id"]))
 
