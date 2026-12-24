@@ -123,7 +123,7 @@ def preview(body: Credentials, user=authenticated):
     except ValueError:
         raise HTTPException(
             400,
-            "Use a Supabase Session pooler or direct PostgreSQL URI with relay_observer on port 5432.",
+            "Use a direct or Session pooler Supabase URI on port 5432 with a read-only login. Supabase owner and service roles are blocked.",
         )
     with state() as db:
         limit(db, user)

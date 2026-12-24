@@ -386,29 +386,24 @@ export default function ConnectDatabase() {
                   ) : !p ? (
                     <>
                       <p>
-                        Connect a Supabase test project using its dedicated read-only
-                        <code> relay_observer</code> login. If you just want to try Relay,
-                        <a href="/?demo"> open the shipment sandbox</a> without database credentials.
+                        Paste your Supabase connection URL for an existing read-only
+                        database login. To try Relay without a database,
+                        <a href="/?demo"> open the shipment sandbox</a>.
                       </p>
                       <details>
-                        <summary>Find and format the connection URL</summary>
+                        <summary>Which connection URL should I use?</summary>
                         <p>
-                          In Supabase, open <strong>Connect → Session pooler</strong>.
-                          Copy the host and project reference from the URI. Use port
-                          5432 and replace the default database owner with
-                          <code> relay_observer.PROJECT_REF</code>.
+                          In Supabase, open <strong>Connect</strong> and choose
+                          <strong> Direct connection</strong> or
+                          <strong> Session pooler</strong>. Use your read-only
+                          role as the username. For the Session pooler, add
+                          <code> .PROJECT_REF</code> after the role name.
                         </p>
                         <p>
-                          <code style={{ overflowWrap: 'anywhere' }}>
-                            postgresql://relay_observer.PROJECT_REF@POOLER_HOST:5432/postgres
-                          </code>
-                        </p>
-                        <p>
-                          Enter the observer password separately below. If the URL
-                          already includes it, leave the password field blank. For
-                          a direct Supabase endpoint, use <code>relay_observer</code>
-                          {' '}as the username. Keep owner passwords and API keys out
-                          of this form.
+                          If the URL omits the password, enter it separately below.
+                          The default <code>postgres</code> URL uses the database
+                          owner. Ask your database administrator for a read-only
+                          login if you don't have one.
                         </p>
                       </details>
                       {local && (
@@ -425,11 +420,11 @@ export default function ConnectDatabase() {
                           name="uri"
                           required
                           autoComplete="off"
-                          placeholder="postgresql://relay_observer.…"
+                          placeholder="postgresql://readonly@db.PROJECT_REF.supabase.co:5432/postgres"
                         />
                       </label>
                       <label>
-                        Observer password, if omitted from URL
+                        Read-only login password, if omitted from URL
                         <input
                           type="password"
                           name="password"

@@ -33,13 +33,15 @@ def endpoint(uri, password=""):
     pool = re.fullmatch(
         r"aws-\d+-[a-z]{2}(?:-[a-z]+)+-\d+\.pooler\.supabase\.com", host
     )
-    ref = (u.username or "").removeprefix("relay_observer.")
-    if not (
-        (direct and u.username == "relay_observer")
-        or (
-            pool
-            and re.fullmatch("[a-z]{20}", ref)
-            and u.username == "relay_observer." + ref
+    username = u.username or ""
+    role, separator, ref = username.partition(".")
+    if (
+        not re.fullmatch(r"[a-z_][a-z0-9_-]{0,62}", role)
+        or role.startswith(("pg_", "supabase_"))
+        or role in {"postgres", "anon", "authenticated", "service_role", "authenticator", "dashboard_user", "pgbouncer"}
+        or not (
+            (direct and not separator)
+            or (pool and separator and re.fullmatch(r"[a-z]{20}", ref))
         )
     ):
         raise ValueError
@@ -80,7 +82,7 @@ def connect(params):
 
 
 GUARD = """
-SELECT current_user='relay_observer' AND session_user=current_user
+SELECT session_user=current_user
  AND current_database()='postgres' AND current_setting('transaction_read_only')='on'
  AND NOT (rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls)
  AND NOT has_database_privilege(current_database(),'CREATE')

@@ -42,6 +42,17 @@ def test_pasted_uri_normalizes_fields_and_preserves_host_policy():
         discovery.endpoint(uri + "?sslmode=disable")
 
 
+@pytest.mark.parametrize(
+    "uri",
+    [
+        URI.replace("relay_observer", "reporting_reader"),
+        "postgresql://reporting_reader@db.abcdefghijklmnopqrst.supabase.co:5432/postgres",
+    ],
+)
+def test_connection_accepts_existing_reader_name(uri):
+    assert discovery.endpoint(uri, "secret")["user"].startswith("reporting_reader")
+
+
 def test_local_sample_is_explicit_and_exact(monkeypatch):
     monkeypatch.delenv("RELAY_LOCAL_OBSERVER", raising=False)
     with pytest.raises(ValueError):
