@@ -393,11 +393,12 @@ export default function ConnectDatabase() {
                       <details>
                         <summary>Which connection URL should I use?</summary>
                         <p>
-                          In Supabase, open <strong>Connect</strong> and choose
-                          <strong> Direct connection</strong> or
-                          <strong> Session pooler</strong>. Use your read-only
-                          role as the username. For the Session pooler, add
-                          <code> .PROJECT_REF</code> after the role name.
+                          In Supabase, open <strong>Connect → Session pooler</strong>
+                          {' '}and copy the port 5432 URL. Use your read-only role
+                          followed by <code>.PROJECT_REF</code> as the username.
+                          {hosted
+                            ? ' A direct URL also works if your Supabase project has an IPv4 address.'
+                            : ' A direct URL also works if your Relay server can reach the direct endpoint.'}
                         </p>
                         <p>
                           If the URL omits the password, enter it separately below.
