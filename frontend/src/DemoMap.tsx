@@ -161,6 +161,7 @@ export default function DemoMap({
       open ? 'risk' : m.reports.length ? 'ok' : 'idle',
     ],
   ]
+  const publisher = open?.checks.find(c => c[0] === 'Publisher')
   const detection: Point[] = [
     [
       'Read access',
@@ -195,9 +196,9 @@ export default function DemoMap({
       tone,
     ],
     [
-      'Job logs',
-      'Unavailable',
-      'No external logs or independent application telemetry are connected.',
+      publisher ? 'Publisher' : 'Job logs',
+      publisher?.[2] ?? 'Unavailable',
+      publisher?.[1] ?? 'No external logs or independent application telemetry are connected.',
       FileSearch,
       560,
       63,
@@ -205,7 +206,7 @@ export default function DemoMap({
     ],
     [
       'Root cause',
-      open ? 'Unverified' : 'No active case',
+      open ? (publisher && open.cause.startsWith('Publishing paused') ? 'Paused' : 'Unverified') : 'No active case',
       open?.cause ?? 'Only active cases are evaluated here.',
       GitBranch,
       785,

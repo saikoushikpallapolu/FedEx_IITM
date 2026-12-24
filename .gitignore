@@ -28,3 +28,8 @@ Thumbs.db
 
 # Local investigation reports
 .relay/
+
+# Local deployment caches
+.wrangler/
+.cloudflare/
+supabase/.temp/

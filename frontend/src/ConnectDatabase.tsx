@@ -55,7 +55,8 @@ export type Monitor = {
   reports: Report[]
   attempt: string
 }
-const api = import.meta.env.VITE_RELAY_API
+const hosted = import.meta.env.VITE_RELAY_API === 'same-origin'
+const api = hosted ? location.origin : import.meta.env.VITE_RELAY_API
 const auth = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 
@@ -162,7 +163,7 @@ export default function ConnectDatabase() {
   const mode =
     location.search === '?demo'
       ? 'demo'
-      : location.search === '?connect'
+      : !hosted && location.search === '?connect'
         ? 'connect'
         : ''
   const [token, setToken] = useState(() =>
@@ -298,8 +299,7 @@ export default function ConnectDatabase() {
           <small>RELAY / LIVE INVESTIGATIONS</small>
           <h1>Is your data arriving on time?</h1>
           <p>
-            Follow a shipment pipeline or monitor the freshness of your own
-            database.
+             {hosted ? 'Watch synthetic shipments arrive in Supabase. Stall publishing, investigate the delay, then resume to verify recovery. Your demo runs independently of other visitors.' : 'Follow a shipment pipeline or monitor the freshness of your own database.'}
           </p>
           <button
             className="go"
@@ -309,9 +309,9 @@ export default function ConnectDatabase() {
           >
             <Activity /> Try live demo
           </button>
-          <button onClick={() => location.assign('/?connect')}>
+          {!hosted && <button onClick={() => location.assign('/?connect')}>
             <Database /> Connect my database <ArrowRight />
-          </button>
+          </button>}
           {['localhost', '127.0.0.1'].includes(location.hostname) && (
             <a href="?simulator">Open nine-class simulator</a>
           )}

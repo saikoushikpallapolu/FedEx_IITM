@@ -146,21 +146,21 @@ function Controls({
     setPending(true)
     warn('')
     try {
-      const r = await fetch('http://127.0.0.1:8095/api/demo/feed/' + action, {
+      const r = await fetch((hosted ? '' : 'http://127.0.0.1:8095') + '/api/demo/feed/' + action, {
         method: 'POST',
-        headers: { 'X-Relay-Demo': 'local' },
+        headers: { 'X-Relay-Demo': hosted ? 'sandbox' : 'local' },
         redirect: 'error',
         signal: AbortSignal.timeout(6000),
       })
       if (!r.ok) throw Error()
     } catch {
       setPending(false)
-      warn('Could not update the local feed. Check the demo API.')
+      warn('Could not update the demo feed. Check the demo API.')
     }
   }
   const active = m.reports.find((r) => !r.recovered)
   const late = (m.samples.at(-1)?.age ?? 0) > m.seconds
-  const local = m.controls && location.origin === 'http://127.0.0.1:5175'
+  const local = m.controls && (hosted || location.origin === 'http://127.0.0.1:5175')
   return (
     <aside>
       {manage ? (
@@ -264,7 +264,7 @@ function Controls({
               </button>
               {warning && <p role="alert">{warning}</p>}
               <small>
-                Local sandbox only · Allow one polling cycle for changes.
+                {hosted ? 'Your sandbox only · Detection takes 10–20 seconds. Sessions expire after 20 minutes of inactivity.' : 'Local sandbox only · Allow one polling cycle for changes.'}
               </small>
             </>
           )}
@@ -382,6 +382,7 @@ function Findings({
   )
 }
 
+const hosted = import.meta.env.VITE_RELAY_API === 'same-origin'
 export default function DemoDashboard({
   m,
   error,
@@ -436,7 +437,7 @@ export default function DemoDashboard({
               </button>
             ))}
           </nav>
-          {!manage && (
+          {!manage && !hosted && (
             <button
               className="outline"
               onClick={() => location.assign('/?connect')}
@@ -641,15 +642,14 @@ export default function DemoDashboard({
             </p>
             <h3>2 · Stop publication</h3>
             <p>
-              Use Stall publishing in the local demo or pause the writer in the
-              demo database. Wait for two consecutive readings above {m.seconds}{' '}
+              Select Stall publishing in Fault controls. Wait for two consecutive readings above {m.seconds}{' '}
               seconds. Healthy scans alongside late output narrow the
               investigation to publication.
             </p>
             <h3>3 · Review the evidence</h3>
             <p>
               Open the investigation map. Inspect permissions, schema and lag.
-              Request writer logs before assigning a root cause.
+              {hosted ? 'Compare the publisher control event with the incoming scans.' : 'Request writer logs before assigning a root cause.'}
             </p>
             <h3>4 · Verify recovery</h3>
             <p>
