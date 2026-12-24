@@ -442,3 +442,11 @@ def test_gemini_transient_recovery(monkeypatch, recover):
     assert usage["mode"] == ("Gemini" if recover else "Offline")
     assert all(m["status"] == ("ok" if recover else "fallback") for m in usage["models"])
     assert len(result["root_causes"]) == 2
+
+
+def test_fresh_line_snapshot_no_attribute_error():
+    from backend.app.workflow.live import Line
+
+    line = Line()
+    snap = line.snapshot()
+    assert snap.observations

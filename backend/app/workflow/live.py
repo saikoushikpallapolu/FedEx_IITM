@@ -64,6 +64,7 @@ class Line:
         self.requested_model = False
         self.first_error = None
         self.changed = datetime.now(timezone.utc)
+        self.hide = False
         self.trend = deque(maxlen=40)
         self.configure(None)
         self.tick()

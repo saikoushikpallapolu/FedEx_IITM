@@ -447,7 +447,7 @@ function RunView({
   const sales = r.alert.signal === 'data_lag'
   const stats = [
     {
-      label: sales ? 'Refresh lag' : 'Tracking lag',
+      label: sales ? 'Refresh lag (at alert time)' : 'Tracking lag (at alert time)',
       value: r.lag == null ? 'Unknown' : r.lag + ' min',
       info: 'Target ≤ ' + r.alert.threshold_min + ' min',
       Icon: Clock3,
@@ -546,7 +546,7 @@ function RunView({
           {w}
         </div>
       ))}
-      {(tab === 'Diagnosis' || tab === 'Investigation log') && (
+      {tab === 'Investigation log' && (
         <Responses
           calls={r.usage.models}
           trace={r.trace}
@@ -726,6 +726,34 @@ function RunView({
               </button>
             </section>
           </div>
+          {(() => {
+            const reviews = r.proofs
+              .map((p) => p.report.verification)
+              .filter((v) => v.method === 'fresh_context_adversarial_review')
+            const flagCount = reviews.reduce(
+              (sum, v) =>
+                sum +
+                (v.unsupported_claims?.length ?? 0) +
+                (v.temporal_inconsistencies?.length ?? 0) +
+                (v.contradicting_evidence_ids?.length ?? 0),
+              0,
+            )
+            if (!r.usage.models.length && !flagCount) return null
+            return (
+              <details className="card" open={flagCount > 0 || undefined}>
+                <summary>
+                  Gemini responses ({r.usage.models.length})
+                  {flagCount > 0 &&
+                    ` · ${flagCount} ${flagCount === 1 ? 'review flag' : 'review flags'}`}
+                </summary>
+                <Responses
+                  calls={r.usage.models}
+                  trace={r.trace}
+                  reviews={reviews}
+                />
+              </details>
+            )
+          })()}
           <Flow r={r} />
           {r.hypotheses.length > 0 && (
             <section className="card">

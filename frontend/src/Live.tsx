@@ -55,6 +55,27 @@ function validLine(value: Line) {
     Array.isArray(value.events) && Array.isArray(value.causes) && Array.isArray(value.origins) &&
     typeof value.choices === 'object' && value.choices !== null && Number.isFinite(value.pending)
 }
+function formatDetail(text: string): string {
+  const trimmed = text.trim()
+  if (!trimmed.startsWith('{') || !trimmed.endsWith('}')) return text
+  // Match strictly complete flat key: primitive pairs only (never drop values on truncation/nesting).
+  const body = trimmed.slice(1, -1).trim()
+  if (!body || body.includes('{') || body.includes('[')) return text
+  const re =
+    /^\s*['"]([^'"]+)['"]\s*:\s*('(?:[^'\\]*)'|"(?:[^"\\]*)"|-?\d+(?:\.\d+)?|True|False|None)\s*(?:,|$)/
+  const pairs: string[] = []
+  let rest = body
+  while (rest.length > 0) {
+    const m = re.exec(rest)
+    if (!m) return text
+    const rawKey = m[1].replaceAll('_', ' ')
+    const label = rawKey.charAt(0).toUpperCase() + rawKey.slice(1)
+    const val = m[2].replace(/^['"]|['"]$/g, '')
+    pairs.push(`${label} ${val}`)
+    rest = rest.slice(m[0].length).trim()
+  }
+  return pairs.length ? pairs.join(' · ') : text
+}
 type Props = {
   preset?: { fault: string }
   hubs: Record<string, string>
@@ -434,7 +455,7 @@ function Flow({
         {s.fault &&
           reads.map((e) => (
             <div key={e.step} className="readout">
-              {e.step.slice(5).replaceAll('_', ' ')} · {e.detail}
+              {e.step.slice(5).replaceAll('_', ' ')} · {formatDetail(e.detail)}
             </div>
           ))}
       </div>
@@ -739,14 +760,16 @@ export default function Live({ hubs, show, preset }: Props) {
           )}
         </section>
       </div>
-      <Responses
-        calls={(s.execution ?? []).flatMap((v) => v.models ?? [])}
-        requested={
-          s.requested_model && (running || !!s.id || s.phase === 'Interrupted')
-        }
-        pending={running}
-        reviews={s.reviews}
-      />
+      {(locked || running) && (
+        <Responses
+          calls={(s.execution ?? []).flatMap((v) => v.models ?? [])}
+          requested={
+            s.requested_model && (running || !!s.id || s.phase === 'Interrupted')
+          }
+          pending={running}
+          reviews={s.reviews}
+        />
+      )}
       {s.id && (
         <button className="resultline" onClick={() => show(s.id!)}>
           <ShieldCheck />
@@ -787,7 +810,7 @@ export default function Live({ hubs, show, preset }: Props) {
             <time>{e.at}</time>
             <div>
               <strong>{e.step}</strong>
-              <p>{e.detail}</p>
+              <p>{formatDetail(e.detail)}</p>
             </div>
           </div>
         ))}

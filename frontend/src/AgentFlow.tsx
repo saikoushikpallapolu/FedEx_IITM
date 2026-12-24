@@ -134,13 +134,13 @@ export function Responses({
         .flatMap((r) => r.rejected_rival_claims ?? [])
         .map((claim, i) => (
           <p key={i}>
-            <b>Ruled out by evidence</b> · {claim.replace('|', ' — ')}
+            <b>Ruled out by evidence</b> · {claim.replace(/^[^|]+\|\s*/, '')}
           </p>
         ))}
       {reviews.map((review, i) => {
         const flags = [
           ...(review.unsupported_claims ?? []).map(
-            (x) => 'Unsupported claim · ' + x,
+            (x) => 'Unsupported claim · ' + x.replace(/^[^|]+\|\s*/, ''),
           ),
           ...(review.temporal_inconsistencies ?? []).map(
             (x) => 'Timing conflict · ' + x,
