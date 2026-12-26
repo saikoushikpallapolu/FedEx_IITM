@@ -24,6 +24,7 @@ from .graph import investigate
 from .model import GeminiAdapter
 from .live import Line, FAULTS, env_key, DEFAULT_MODEL
 from .playbooks import BOOKS
+from .remediation.routes import router as remediation_router
 from .scenarios import HUBS, SCENARIOS, simulate
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -294,6 +295,8 @@ async def restore():
         raise HTTPException(409, "Wait for the current investigation to finish.")
     return line.state()
 
+
+app.include_router(remediation_router)
 
 app.mount(
     "/",

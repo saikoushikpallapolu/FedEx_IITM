@@ -1,0 +1,57 @@
+{
+  "ready": {
+    "plan_id": "PLAN-DEMO00000001",
+    "incident_id": "INC-DEMO000001",
+    "version": 2,
+    "parent_plan_id": "PLAN-DEMO00000000",
+    "status": "ready",
+    "review_state": "pending_review",
+    "report_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "package_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "created_at": "2026-12-26T11:30:00+00:00",
+    "package": {
+      "summary": "Restore scan-feed quota to 48/s with admission paced at 30/s (worker capacity 32/s). Backlog drains in 150 s.",
+      "selected_candidate_ids": ["A2"],
+      "alternatives": [
+        {"id": "A1", "state": "blocked", "reason": "Unpaced 48/s exceeds worker capacity 32/s"}
+      ]
+    },
+    "decisions": [],
+    "remediation_writes": 0
+  },
+  "blocked": {
+    "plan_id": "PLAN-DEMO00000002",
+    "incident_id": "INC-DEMO000002",
+    "version": 1,
+    "parent_plan_id": null,
+    "status": "blocked",
+    "review_state": "pending_review",
+    "report_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "package_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "created_at": "2026-12-26T11:31:00+00:00",
+    "package": {
+      "summary": "Provider quota history is denied; quota restoration is blocked until missing evidence is supplied.",
+      "selected_candidate_ids": [],
+      "blockers": ["missing_evidence:get_quota_history"]
+    },
+    "decisions": [],
+    "remediation_writes": 0
+  },
+  "pending": {
+    "plan_id": "PLAN-DEMO00000003",
+    "incident_id": "INC-DEMO000003",
+    "version": 1,
+    "status": "pending",
+    "review_state": "pending_review",
+    "package_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "status_url": "/api/plans/PLAN-DEMO00000003"
+  },
+  "timeout": {
+    "status_code": 503,
+    "detail": "Remediation planning timed out before a complete package could be verified. Diagnosis remains available."
+  },
+  "version_conflict": {
+    "status_code": 409,
+    "detail": "Cannot approve stale version 1; latest version is 2."
+  }
+}
